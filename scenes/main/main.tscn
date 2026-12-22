@@ -1,0 +1,149 @@
+[gd_scene format=3 uid="uid://b41v4lsruwmcp"]
+
+[ext_resource type="Script" uid="uid://ddrmgapnbvwuf" path="res://scripts/core/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://bpg4umjsk2w8m" path="res://scripts/desktop/desktop_window_controller.gd" id="2_window"]
+[ext_resource type="Script" uid="uid://csrwq3ha2y70g" path="res://scripts/desktop/mouse_region_controller.gd" id="3_region"]
+[ext_resource type="Script" uid="uid://drs2su0oi4dwt" path="res://scripts/desktop/window_drag_controller.gd" id="4_drag"]
+[ext_resource type="Script" uid="uid://duyt5ifsm5mb6" path="res://scripts/interaction/interaction_controller.gd" id="5_interaction"]
+[ext_resource type="Script" uid="uid://5wbbkspvj7k1" path="res://scripts/interaction/rotation_controller.gd" id="6_rotation"]
+[ext_resource type="Script" uid="uid://b7m8r7s0q54g6" path="res://scripts/performance/performance_controller.gd" id="7_performance"]
+[ext_resource type="Script" uid="uid://cq2sseo8cxc1i" path="res://scripts/ocean/ocean_root.gd" id="8_ocean"]
+[ext_resource type="PackedScene" path="res://scenes/ui/context_menu.tscn" id="9_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="10_overlay"]
+[ext_resource type="Script" uid="uid://bkffyrhf04q8o" path="res://scripts/ocean/wave_controller.gd" id="11_waves"]
+[ext_resource type="Resource" path="res://resources/ocean/default_ocean.tres" id="12_config"]
+[ext_resource type="Script" uid="uid://c6jbmxaqwf8v0" path="res://scripts/ocean/underwater_test_props.gd" id="13_props"]
+[ext_resource type="Script" uid="uid://x3ikq7srkl1y" path="res://scripts/ocean/boat.gd" id="14_boat"]
+[ext_resource type="Resource" path="res://resources/boat/default_boat.tres" id="15_boat_settings"]
+[ext_resource type="Script" uid="uid://yqytk3d2w7mg" path="res://scripts/fish/fish_manager.gd" id="16_fish"]
+[ext_resource type="Script" uid="uid://dxspljtsn8ipa" path="res://scripts/fish/fish_species.gd" id="17_species"]
+[ext_resource type="Resource" path="res://resources/fish/tropical.tres" id="18_tropical"]
+[ext_resource type="Resource" path="res://resources/fish/reef.tres" id="19_reef"]
+[ext_resource type="Resource" path="res://resources/fish/striped.tres" id="20_striped"]
+[ext_resource type="Script" path="res://scripts/game/fishing_system.gd" id="21_fishing"]
+[ext_resource type="Resource" path="res://resources/game/default_fishing.tres" id="22_fishing_settings"]
+[ext_resource type="Script" path="res://scripts/game/boat_cargo_display.gd" id="24_cargo"]
+[ext_resource type="Script" path="res://scripts/game/fishing_rig.gd" id="25_rig"]
+[ext_resource type="PackedScene" path="res://scenes/ui/boat_panel.tscn" id="23_boat_panel"]
+[ext_resource type="Script" path="res://scripts/desktop/anchored_popup_window.gd" id="26_popup"]
+[ext_resource type="Script" path="res://scripts/world/seabed.gd" id="27_seabed"]
+[ext_resource type="Resource" path="res://resources/world/default_seabed.tres" id="28_seabed_settings"]
+[ext_resource type="Script" path="res://scripts/game/travel_system.gd" id="29_travel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/sea_chart_panel.tscn" id="30_chart_panel"]
+[ext_resource type="Script" path="res://scripts/ocean/daylight_system.gd" id="31_daylight"]
+[ext_resource type="Resource" path="res://resources/ocean/default_daylight.tres" id="32_daylight_settings"]
+
+[sub_resource type="Environment" id="Environment_main"]
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.68, 0.8, 1)
+ambient_light_energy = 0.75
+
+[node name="Main" type="Node" unique_id=1642786839]
+script = ExtResource("1_main")
+
+[node name="DesktopSystem" type="Node" parent="." unique_id=2104963694]
+
+[node name="DesktopWindowController" type="Node" parent="DesktopSystem" unique_id=528729712]
+script = ExtResource("2_window")
+
+[node name="MouseRegionController" type="Node" parent="DesktopSystem" unique_id=1644628709]
+script = ExtResource("3_region")
+
+[node name="WindowDragController" type="Node" parent="DesktopSystem" unique_id=1555942565]
+script = ExtResource("4_drag")
+
+[node name="InteractionSystem" type="Node" parent="." unique_id=1450929643]
+
+[node name="InteractionController" type="Node" parent="InteractionSystem" unique_id=956118361]
+script = ExtResource("5_interaction")
+
+[node name="RotationController" type="Node" parent="InteractionSystem" unique_id=1496003272]
+script = ExtResource("6_rotation")
+
+[node name="PerformanceController" type="Node" parent="." unique_id=1799304199]
+script = ExtResource("7_performance")
+
+[node name="DaylightSystem" type="Node" parent="."]
+script = ExtResource("31_daylight")
+settings = ExtResource("32_daylight_settings")
+
+[node name="GameSystem" type="Node" parent="."]
+
+[node name="TravelSystem" type="Node" parent="GameSystem"]
+script = ExtResource("29_travel")
+
+[node name="FishingSystem" type="Node" parent="GameSystem"]
+script = ExtResource("21_fishing")
+settings = ExtResource("22_fishing_settings")
+
+[node name="BoatCargoDisplay" type="Node" parent="GameSystem"]
+script = ExtResource("24_cargo")
+
+[node name="FishingRig" type="Node" parent="GameSystem"]
+script = ExtResource("25_rig")
+
+[node name="World" type="Node3D" parent="." unique_id=282482105]
+
+[node name="DioramaPivot" type="Node3D" parent="World" unique_id=613083763]
+
+[node name="OceanRoot" type="Node3D" parent="World/DioramaPivot" unique_id=1448246159]
+script = ExtResource("8_ocean")
+configuration = ExtResource("12_config")
+
+[node name="WaterSurface" type="MeshInstance3D" parent="World/DioramaPivot/OceanRoot" unique_id=1440314958]
+
+[node name="WaterWalls" type="MeshInstance3D" parent="World/DioramaPivot/OceanRoot" unique_id=1992222373]
+
+[node name="WaveController" type="Node" parent="World/DioramaPivot/OceanRoot" unique_id=926447576]
+script = ExtResource("11_waves")
+
+[node name="UnderwaterRoot" type="Node3D" parent="World/DioramaPivot/OceanRoot" unique_id=30634076]
+script = ExtResource("13_props")
+
+[node name="Seabed" type="Node3D" parent="World/DioramaPivot/OceanRoot"]
+script = ExtResource("27_seabed")
+settings = ExtResource("28_seabed_settings")
+
+[node name="Boat" type="Node3D" parent="World/DioramaPivot/OceanRoot" unique_id=157037071]
+script = ExtResource("14_boat")
+settings = ExtResource("15_boat_settings")
+
+[node name="FishManager" type="Node3D" parent="World/DioramaPivot/OceanRoot" unique_id=1942578831]
+script = ExtResource("16_fish")
+species = Array[ExtResource("17_species")]([ExtResource("18_tropical"), ExtResource("19_reef"), ExtResource("20_striped")])
+
+[node name="ExternalLighting" type="Node3D" parent="World" unique_id=81057918]
+
+[node name="KeyLight" type="DirectionalLight3D" parent="World/ExternalLighting" unique_id=2100135485]
+transform = Transform3D(0.81915206, -0.4055798, 0.4055798, 0, 0.70710677, 0.70710677, -0.57357645, -0.579228, 0.579228, 0, 0, 0)
+light_energy = 1.1
+
+[node name="Camera3D" type="Camera3D" parent="World" unique_id=1032905738]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.769)
+fov = 42.0
+far = 50.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="World" unique_id=425120365]
+environment = SubResource("Environment_main")
+
+[node name="Interface" type="CanvasLayer" parent="." unique_id=731037938]
+
+[node name="ContextMenu" parent="Interface" unique_id=1708037140 instance=ExtResource("9_menu")]
+
+[node name="DebugOverlay" parent="Interface" unique_id=1613644530 instance=ExtResource("10_overlay")]
+
+[node name="BoatPopup" type="Window" parent="Interface"]
+visible = false
+script = ExtResource("26_popup")
+ui_scale = 0.85
+settings_section = "boat_panel"
+
+[node name="BoatPanel" parent="Interface/BoatPopup" instance=ExtResource("23_boat_panel")]
+
+[node name="ChartPopup" type="Window" parent="Interface"]
+visible = false
+script = ExtResource("26_popup")
+ui_scale = 0.85
+settings_section = "chart_panel"
+
+[node name="SeaChartPanel" parent="Interface/ChartPopup" instance=ExtResource("30_chart_panel")]

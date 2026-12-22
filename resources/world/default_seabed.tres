@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="SeabedSettings" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/seabed_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/world/seabed_prop_kind.gd" id="2_kind"]
+
+[sub_resource type="Resource" id="Kind_rock"]
+script = ExtResource("2_kind")
+display_name = "Rock"
+shape = 0
+color = Color(0.486, 0.498, 0.549, 1)
+count_per_period = 192
+scale_range = Vector2(0.5, 1.1)
+spacing = 0.9
+height_band = Vector2(-1.95, -1.25)
+sink = 0.3
+is_point_of_interest = true
+
+[sub_resource type="Resource" id="Kind_coral_red"]
+script = ExtResource("2_kind")
+display_name = "Red coral"
+shape = 1
+color = Color(1, 0.42, 0.42, 1)
+count_per_period = 208
+scale_range = Vector2(0.6, 1.2)
+spacing = 0.7
+height_band = Vector2(-1.8, -1.2)
+sink = 0.1
+is_point_of_interest = true
+
+[sub_resource type="Resource" id="Kind_coral_pink"]
+script = ExtResource("2_kind")
+display_name = "Pink coral"
+shape = 1
+color = Color(1, 0.62, 0.8, 1)
+count_per_period = 176
+scale_range = Vector2(0.5, 0.9)
+spacing = 0.6
+height_band = Vector2(-1.85, -1.2)
+sink = 0.1
+is_point_of_interest = true
+
+[sub_resource type="Resource" id="Kind_kelp"]
+script = ExtResource("2_kind")
+display_name = "Kelp"
+shape = 2
+color = Color(0.25, 0.62, 0.31, 1)
+count_per_period = 440
+scale_range = Vector2(0.6, 1.4)
+spacing = 0.45
+height_band = Vector2(-1.95, -1.4)
+sink = 0.05
+sway = 0.07
+
+[resource]
+script = ExtResource("1_settings")
+props = Array[ExtResource("2_kind")]([SubResource("Kind_rock"), SubResource("Kind_coral_red"), SubResource("Kind_coral_pink"), SubResource("Kind_kelp")])

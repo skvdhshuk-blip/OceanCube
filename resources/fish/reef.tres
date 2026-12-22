@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishSpecies" format=3 uid="uid://bv4p7olp7wpik"]
+
+[ext_resource type="Script" uid="uid://dxspljtsn8ipa" path="res://scripts/fish/fish_species.gd" id="1_species"]
+
+[resource]
+script = ExtResource("1_species")
+display_name = "Reef fish"
+weight_kg = 1.2
+rarity = 2
+body_length = 0.34
+height_ratio = 0.42
+primary_color = Color(0.95, 0.2, 0.65, 1)
+secondary_color = Color(1, 0.9, 0.2, 1)
+color_variation = 0.2
+cruise_speed = 0.28
+max_speed = 0.5
+max_acceleration = 0.9
+turn_response = 4.0
+wander_rate = 1.2
+depth_max = 1.0
+terrain_clearance = 0.15
+separation_radius = 0.3
+neighbor_radius = 0.8
+tail_amplitude = 0.1
+tail_frequency = 7.0

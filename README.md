@@ -1,0 +1,169 @@
+# Ocean Cube
+
+An interactive 3D ocean diorama that lives on the Windows desktop: a transparent,
+borderless window containing a freely rotatable cube. Built with Godot 4 and typed GDScript.
+
+> **Current state: Phase 0 - 5.** The desktop shell (transparent window, click-through,
+> rotation, persistence), the animated ocean geometry, and the **underwater rendering
+> prototype**: you look *into* the water and see colored placeholder objects tinted by depth and
+> optical absorption, projected caustics, and an opaque far boundary, at any rotation.
+> The window outside the cube stays fully transparent; the water inside never lets the desktop
+> through. A procedural placeholder **boat** sails a slow loop on the surface, pitching and rolling with the
+> waves, with a basic wake. **23 fish of three species** swim inside the water (a school, roaming reef fish, and
+> striped fish that explore the rock and coral); click a fish to select it. Environment art is still placeholder
+> (spheres, a box, cylinders) and arrives in Phase 6.
+> `PROJECT_DESIGN.md` is the master specification.
+
+## Setup
+
+1. Godot 4.8 (the project was built and verified with the local custom build, see `docs/ENGINE_VERSION.md`).
+2. Open the folder once in the editor **or** run `godot --headless --path . --import`
+   so the global `class_name` cache is generated (required before the first run).
+3. Run the project (F5) or `godot --path .`. The default main scene is `scenes/main/main.tscn`.
+
+The window starts at 600x600 in the bottom-right corner of the primary monitor.
+Always test as a separate game window, not inside the editor's embedded viewport.
+
+## Controls
+
+| Action | Input |
+|---|---|
+| Rotate | Left drag (flick for inertia) |
+| Boat panel (speed, hold, rarest catch, sea chart); double click again or the X closes it | Double click |
+| Reset rotation | Right click menu |
+| Move window | Middle drag |
+| Resize window | Mouse wheel (250-1024 px, clamped to the monitor) |
+| Zoom (the perspective camera dollies closer / farther) | Ctrl + wheel |
+| Menu (reset, always on top, low power, debug overlay, wireframe, quit) | Right click |
+| Select a fish (shown in the F3 overlay, highlighted in the water); click empty space to deselect | Left click |
+| Debug overlay + passthrough polygon | F3 |
+| Cycle shader debug view (position, normal, depth, optical distance, transmission, caustics, wave height, boundary mask) | F4 |
+
+Settings persist in `user://settings.cfg` (`%APPDATA%\Godot\app_userdata\Ocean Cube\`).
+To start fresh, delete that file.
+
+## Adaptive frame rate
+
+| Mode | FPS cap | Trigger |
+|---|---|---|
+| Interactive | 60 | any drag, wheel or inertia, for 5 s after the last activity |
+| Ambient | 30 | default idle |
+| Low power | 15 | context menu |
+| Hidden | 5, render loop off | window minimized |
+
+## Architecture
+
+    Main (composition root: wires systems explicitly, owns no behaviour)
+    ├── DesktopSystem        window flags/size/position, passthrough polygon, window drag
+    ├── InteractionSystem    input state machine, quaternion rotation + inertia
+    ├── PerformanceController
+    ├── World                DioramaPivot > OceanRoot (surface, walls, WaveController), camera, light, environment
+    ├── GameSystem           FishingSystem (random catches, the boat's hold, saved in settings), BoatCargoDisplay (caught fish on the deck)
+    └── Interface            ContextMenu, DebugOverlay, BoatPopup (own desktop window) > BoatPanel
+
+Autoloads: `SettingsManager` (ConfigFile persistence), `EventBus` (two signals only).
+Desktop code never touches ocean code; the whole diorama rotates through `DioramaPivot`.
+Waves: one `WaveSettings` resource is packed into the arrays the shader reads
+(`shaders/includes/waves.gdshaderinc`); the CPU `WaveSampler` evaluates those same arrays, so the
+future boat cannot drift from the visible water (verified: GPU vs CPU within 9e-6). Phases are
+wrapped per wave on the CPU each frame, which keeps float32 precision over multi-day sessions.
+The passthrough polygon is the convex hull of the projected ocean AABB (plus wave headroom
+and a margin), rebuilt only when rotation, zoom, window size or registered regions change.
+
+## File manifest
+
+| Path | Purpose |
+|---|---|
+| `project.godot` | Transparent borderless 600x600 window, per-pixel transparency, 30 FPS cap, clear colour alpha 0, MSAA 2x, autoloads, untyped-declaration warnings |
+| `scenes/main/main.tscn` | Main scene (hierarchy follows design doc 7.2 / 01 doc 1.5) |
+| `scenes/ui/context_menu.tscn`, `debug_overlay.tscn` | Interface scenes |
+| `scripts/core/main.gd` | Composition root |
+| `scripts/core/event_bus.gd` | Cross-system signals |
+| `scripts/core/camera_zoom.gd` | Perspective camera zoom: "view size" = visible height at the cube center; zooming dollies the camera (fixed 42 degree FOV) |
+| `scripts/core/ocean_bounds.gd` | Ocean-local dimensions and AABB (single source of truth) |
+| `scripts/save/settings_manager.gd` | Debounced ConfigFile persistence |
+| `scripts/desktop/desktop_window_controller.gd` | Flags, size, topmost, monitor-aware clamping, restore |
+| `scripts/desktop/mouse_region_controller.gd` | Dynamic mouse-passthrough polygon |
+| `scripts/desktop/window_drag_controller.gd` | Middle-button window movement |
+| `scripts/interaction/interaction_controller.gd` | Input state machine |
+| `scripts/interaction/rotation_controller.gd` | Quaternion rotation, inertia, animated reset |
+| `scripts/interaction/context_menu.gd` | Right-click menu |
+| `scripts/performance/performance_controller.gd` | Adaptive frame rate / hidden state |
+| `scripts/performance/debug_overlay.gd` | FPS, mode, renderer, window, polygon, memory |
+| `scripts/ocean/ocean_root.gd` | Builds meshes + materials from an `OceanConfiguration` |
+| `scripts/ocean/ocean_mesh_builder.gd` | Surface grid; four walls + fan-triangulated floor (watertight, no T-junctions) |
+| `scripts/ocean/wave_controller.gd` | Shared simulation clock; pushes phases to shaders; CPU `sample()` |
+| `scripts/ocean/wave_sampler.gd` | CPU evaluation of the packed shader arrays (height, gradient, normal) |
+| `scripts/ocean/wave_settings.gd`, `wave_layer.gd`, `ocean_configuration.gd` | Resources (artist-editable) |
+| `resources/waves/default_waves.tres`, `resources/ocean/default_ocean.tres` | The documented 3-layer swell, 64-cell grid, colours |
+| `shaders/includes/waves.gdshaderinc` | Shared wave function (surface, walls, shell, probe) |
+| `shaders/includes/ocean_globals.gdshaderinc` | Uniforms every in-ocean material shares (bounds, colours, absorption, light, caustics, `world_to_ocean`, `debug_mode`) |
+| `shaders/includes/ocean_space.gdshaderinc` | World to ocean-local conversion, ocean-space view direction, vertical depth |
+| `shaders/includes/water_optics.gdshaderinc` | **Pure** optics: ray-box distance, Beer-Lambert transmission, absorption blend, depth gradient |
+| `shaders/includes/caustics.gdshaderinc`, `underwater.gdshaderinc` | Projected caustics; the underwater shading pipeline + debug views |
+| `shaders/water/water_shell.gdshader` | Opaque far boundary (back faces of the closed ocean mesh), absorbed backdrop |
+| `shaders/water/water_surface.gdshader`, `water_wall.gdshader` | Near boundary: nearly transparent, Fresnel/glint/rim; wall edge lines; top locked to the surface |
+| `shaders/underwater/underwater_object.gdshader` | Opaque prop shading (ocean-space light, caustics, depth, absorption) |
+| `scripts/ocean/boat.gd`, `boat_settings.gd`, `buoyancy_solver.gd`, `boat_model.gd` | Boat node (heading from the journey, smoothing, speed-driven wake), its resource, the pure four-point solver, procedural hull + wake mesh |
+| `shaders/effects/boat_wake.gdshader` | Wake strip lifted onto the animated surface, V-shaped foam |
+| `resources/boat/default_boat.tres` | Sample spacing, response speed, travel speed / turn rate, wake |
+| `scripts/fish/fish_species.gd` | Species resource: behavior, size, colors, speeds, depth band, tail animation |
+| `scripts/fish/fish_simulation.gd` | Pure steering simulation (boundary, seabed, obstacles, separation, alignment, cohesion, wander, targets) |
+| `scripts/fish/fish_manager.gd`, `fish_mesh_builder.gd` | One MultiMesh per species, click selection; procedural low-poly fish |
+| `shaders/fish/fish.gdshader` | Tail-wag vertex animation, stripes, individual variation, selection glow, underwater shading |
+| `resources/fish/*.tres` | Tropical fish (school), reef fish (roam), striped fish (explore) |
+| `scripts/ocean/underwater_test_props.gd` | Placeholder spheres / fish / coral / rock / sand + a depth ladder |
+| `resources/ocean/caustics_noise.tres` | Seamless cellular noise used as the caustic pattern |
+| `tests/desktop/test_phase1.gd/.tscn` | Headless Phase 1 logic suite (83 checks) |
+| `tests/ocean/test_phase2.gd/.tscn` | Headless Phase 2 suite (46 checks: waves, meshes, watertightness, wiring) |
+| `tests/ocean/test_phase3.gd/.tscn` | Headless Phase 3 suite (45 checks: config, includes, material wiring, `world_to_ocean`, caustic clock, props, debug cycle) |
+| `tests/ocean/test_phase4.gd/.tscn` | Headless Phase 4 suite (31 checks: solver, boat at the center at every heading, wake, ride quality, frame-rate independence, rotation) |
+| `scripts/game/fishing_simulation.gd`, `boat_hold.gd`, `fishing_settings.gd`, `fishing_system.gd` | Fishing: the hook/bite/reel loop (pure), per-species hold (pure), tuning resource, the node that connects them to `FishManager` and the boat and saves the hold |
+| `scripts/game/fishing_rig.gd` | Draws the fishing line (above and below the water) and the hook; the rod is part of the hull model (`BoatModel.ROD_TIP`) |
+| `scripts/game/boat_cargo_display.gd` | The last 8 catches lying on the deck (one MultiMesh per species, children of the hull so they tilt with it); slots come from `BoatModel.get_cargo_slots()` |
+| `scripts/ui/boat_panel.gd`, `scenes/ui/boat_panel.tscn` | Boat status screen opened by double click, laid out like `FishingBoatUI/FishingBoat.html`: properties, interactive 3D boat, live fishing status, location, catch information. Content of the popup window |
+| `scripts/ui/boat_ui_style.gd`, `boat_ui_icons.gd`, `stat_bar.gd`, `boat_preview.gd`, `fish_icon.gd` | Panel building blocks: colors/fonts/icons, progress bars, 3D boat picture, fish picture |
+| `assets/ui/boat/` | Barlow Condensed and Roboto Condensed fonts (OFL), credits in its README |
+| `scripts/desktop/anchored_popup_window.gd`, `popup_placement.gd` | A separate native transparent desktop window, placed beside the cube the first time and then an independent widget that keeps the position the user dragged it to (left, flips right, above the taskbar, follows the cube); pure placement maths |
+| `scripts/world/seabed_map.gd`, `seabed.gd`, `seabed_mesh_builder.gd`, `seabed_settings.gd`, `seabed_prop_kind.gd`, `sea_environment.gd` | Procedural reef: tileable height map + props (pure data), the node that scrolls it past the boat, the fish's view of it |
+| `shaders/world/seabed.gdshader`, `seabed_prop.gdshader` | The floor lifted from the height map, rocks / coral / kelp (MultiMesh) |
+| `scripts/game/boat_travel.gd`, `travel_system.gd` | The boat's journey: slow turns, speed, destination, arrival (pure) and the node that runs and saves it |
+| `scripts/ui/sea_chart.gd`, `sea_chart_panel.gd`, `scenes/ui/sea_chart_panel.tscn` | Live seabed chart: small in the boat panel, big in its own popup (click = destination, right click = anchor) |
+| `resources/world/default_seabed.tres` | Seed, period, relief and the four reef prop kinds |
+| `tests/world/test_seabed.gd/.tscn`, `inspect_seabed`, `inspect_chart` | Headless seabed + travel suite (40 checks); real-window reef views and chart widget checks |
+| `resources/game/default_fishing.tres` | Catch interval and respawn delay |
+| `tests/game/test_fishing.gd/.tscn` | Headless fishing suite (98 checks: hook, bite, reel, respawn from the edge, hold, deck slots, panel, saving) |
+| `tests/fish/test_phase5.gd/.tscn` | Headless Phase 5 suite (50 checks: species, mesh, 120 s simulation invariants, determinism, selection) |
+| `tests/fish/inspect_fish.gd/.tscn` | Real-window fish views, upload read-back, selection highlight, polygon coverage |
+| `tests/ocean/inspect_boat.gd/.tscn` | Real-window boat views + "every visible pixel is inside the passthrough polygon" over 33 orientations |
+| `tests/ocean/inspect_water_optics.gd/.tscn`, `optics_probe.gdshader` | Real-window optics GPU/CPU parity, 33-orientation hole check, contact sheet |
+| `tests/ocean/inspect_ocean_gpu.gd/.tscn`, `wave_probe.gdshader` | Real-window GPU/CPU parity + rendered contact sheet |
+| `tests/desktop/inspect_real_window.gd/.tscn` | Real-window inspection, FPS, synthetic input, persistence |
+| `docs/ENGINE_VERSION.md`, `docs/TEST_PLAN.md` | Engine record; test results, manual checklist, limitations |
+| `docs/USER_MANUAL.md` | Player manual: controls, boat panel, fishing, sailing and the sea chart, saves, troubleshooting |
+| `AGENTS.md` | Rules for AI-assisted development |
+
+## Testing
+
+    Run_OceanCube.bat test                                  (all six headless suites)
+    godot --headless --path . res://tests/ocean/test_phase2.tscn
+    godot --headless --path . res://tests/ocean/test_phase3.tscn
+    godot --headless --path . res://tests/ocean/test_phase4.tscn
+    godot --headless --path . res://tests/fish/test_phase5.tscn
+    godot --headless --path . res://tests/game/test_fishing.tscn
+    godot --path . res://tests/game/inspect_catch.tscn -- --out=C:/tmp          (real window: rod, line, hook, a fish swimming to it and reeled in, full deck, polygon coverage)
+    godot --path . res://tests/game/inspect_boat_panel.tscn -- --out=C:/tmp     (real window: the panel window beside the cube, follows it, flips at the screen edge)
+    godot --path . res://tests/fish/inspect_fish.tscn -- --out=C:/tmp            (real window: fish views, selection)
+    godot --path . res://tests/ocean/inspect_boat.tscn -- --out=C:/tmp           (real window: boat views, polygon coverage)
+    godot --path . res://tests/ocean/inspect_water_optics.tscn -- --out=C:/tmp   (real window: optics parity, holes, sheet)
+    godot --path . res://tests/ocean/inspect_ocean_gpu.tscn -- --out=C:/tmp      (real window: GPU parity + views)
+    godot --path . res://tests/desktop/inspect_real_window.tscn -- --out=C:/tmp/frame.png
+
+See `docs/TEST_PLAN.md` for results, the manual DESK-001..012 checklist and known limitations.
+**Exported-build verification has not been done.**
+
+## Next
+
+Phase 6 (environment art: real terrain, rocks, coral, seaweed, geological underside, better caustics), then
+effects and desktop product features. Phase 3 visuals are a tuned prototype, not final art:
+see the limitations in `docs/TEST_PLAN.md`.

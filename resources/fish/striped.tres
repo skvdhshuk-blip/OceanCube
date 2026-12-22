@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FishSpecies" format=3 uid="uid://dqvllm3saf502"]
+
+[ext_resource type="Script" uid="uid://dxspljtsn8ipa" path="res://scripts/fish/fish_species.gd" id="1_species"]
+
+[resource]
+script = ExtResource("1_species")
+display_name = "Striped fish"
+weight_kg = 0.8
+rarity = 1
+behavior = 2
+count = 3
+body_length = 0.22
+height_ratio = 0.36
+width_ratio = 0.18
+primary_color = Color(1, 0.78, 0.1, 1)
+secondary_color = Color(0.05, 0.08, 0.25, 1)
+stripe_count = 3
+color_variation = 0.2
+cruise_speed = 0.25
+max_speed = 0.45
+max_acceleration = 0.9
+turn_response = 4.5
+wander_rate = 1.5
+depth_min = -1.5
+depth_max = -0.3
+separation_radius = 0.22
+neighbor_radius = 0.6
+tail_frequency = 8.0

@@ -1,0 +1,3885 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Fishing Boat — Interactive Showcase</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;600;700&display=swap">
+
+    <!-- UI Icons -->
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- Three.js -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <style>
+        /* ==========================================
+           GLOBAL SETTINGS
+        ========================================== */
+
+        :root {
+            --background: #020d19;
+            --panel: #071c2d;
+            --border: #204663;
+            --border-bright: #32668f;
+
+            --primary-text: #e7edf4;
+            --secondary-text: #a7bccc;
+
+            --cyan: #35bdff;
+            --blue: #79b8df;
+            --green: #52d779;
+            --purple: #ad74ff;
+
+            --icon-color: #7695ae;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            width: 100vw;
+            height: 100dvh;
+
+            overflow: hidden;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background:
+                radial-gradient(ellipse at center,
+                    #082137,
+                    #010914 85%);
+
+            font-family: "Roboto Condensed", sans-serif;
+            color: var(--primary-text);
+
+            user-select: none;
+        }
+
+        /* ==========================================
+           MAIN WIDGET
+        ========================================== */
+
+        .game-screen {
+            position: relative;
+
+            width: min(96vw, 145dvh);
+            aspect-ratio: 980 / 636;
+
+            container-type: inline-size;
+
+            overflow: hidden;
+
+            border: 2px solid var(--border-bright);
+            border-radius: 18px;
+
+            background:
+                radial-gradient(ellipse at 50% 48%,
+                    #123954 0%,
+                    #0a263d 29%,
+                    #061c30 55%,
+                    #041625 100%);
+
+            box-shadow:
+                inset 0 0 65px #123a5c55,
+                0 0 35px #0009;
+        }
+
+        .game-screen::before {
+            content: "";
+
+            position: absolute;
+            inset: 5px;
+
+            border: 1px solid #244c6b;
+            border-radius: 12px;
+
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .game-screen::after {
+            content: "";
+
+            position: absolute;
+            inset: 0;
+
+            background:
+                linear-gradient(180deg,
+                    #2c638522,
+                    transparent 13%,
+                    transparent 88%,
+                    #15395222);
+
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* ==========================================
+           HEADER
+        ========================================== */
+
+        .main-header {
+            position: absolute;
+
+            top: 2.6%;
+            left: 28%;
+            width: 44%;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .header-decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            gap: 1.1cqw;
+
+            color: #b9ccda;
+        }
+
+        .header-decoration svg {
+            width: 2.9cqw;
+            height: 2.9cqw;
+
+            stroke-width: 1.6;
+        }
+
+        .decor-line {
+            width: 6cqw;
+            height: 1px;
+
+            position: relative;
+
+            background:
+                linear-gradient(90deg,
+                    transparent,
+                    #42749c);
+        }
+
+        .decor-line.right {
+            transform: rotate(180deg);
+        }
+
+        .decor-line::after {
+            content: "";
+
+            position: absolute;
+
+            right: 0;
+            top: -1.5px;
+
+            width: 4px;
+            height: 4px;
+
+            background: #467da5;
+            transform: rotate(45deg);
+        }
+
+        .main-header h1 {
+            margin-top: 0.35cqw;
+
+            font-family: "Barlow Condensed", sans-serif;
+            font-size: 3.65cqw;
+            font-weight: 700;
+
+            line-height: 1.1;
+            letter-spacing: 0.04cqw;
+
+            color: #f1f1ed;
+
+            text-shadow: 0 3px 5px #000;
+        }
+
+        .level-container {
+            display: flex;
+            align-items: center;
+
+            gap: 0.7cqw;
+            margin-top: 0.7cqw;
+        }
+
+        .level-container::before,
+        .level-container::after {
+            content: "";
+
+            width: 3cqw;
+            height: 1px;
+
+            background:
+                linear-gradient(90deg,
+                    transparent,
+                    #34668c);
+        }
+
+        .level-container::after {
+            transform: rotate(180deg);
+        }
+
+        .level {
+            padding: 0.22cqw 0.85cqw;
+
+            border: 1px solid #17405e;
+            border-radius: 0.45cqw;
+
+            background: #10324d;
+
+            font-family: "Barlow Condensed", sans-serif;
+            font-size: 1.8cqw;
+            font-weight: 600;
+
+            line-height: 1.1;
+
+            color: var(--cyan);
+        }
+
+        /* ==========================================
+           INFORMATION PANELS
+        ========================================== */
+
+        .panel {
+            position: absolute;
+
+            border: 1px solid var(--border);
+            border-radius: 0.85cqw;
+
+            background:
+                linear-gradient(145deg,
+                    #0a2236ed,
+                    #051726e8);
+
+            box-shadow:
+                inset 0 0 18px #0c294255,
+                0 4px 14px #0001;
+
+            z-index: 5;
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+
+            gap: 1cqw;
+
+            font-family: "Barlow Condensed", sans-serif;
+            font-size: 1.88cqw;
+            font-weight: 600;
+
+            line-height: 1;
+
+            color: var(--blue);
+
+            text-transform: uppercase;
+            text-shadow: 0 1px 3px #000;
+        }
+
+        .panel-title svg {
+            width: 2.6cqw;
+            height: 2.6cqw;
+
+            color: var(--icon-color);
+            stroke-width: 1.8;
+        }
+
+        /* ==========================================
+           LEFT PANEL — BOAT PROPERTIES
+        ========================================== */
+
+        .properties-panel {
+            left: 2.65%;
+            top: 10.8%;
+
+            width: 24.9%;
+            height: 81.5%;
+
+            padding: 1.15cqw;
+        }
+
+        .properties-panel .panel-title {
+            height: 3.2cqw;
+
+            justify-content: center;
+
+            padding-bottom: 0.8cqw;
+        }
+
+        .stats-list {
+            display: flex;
+            flex-direction: column;
+
+            gap: 0.55cqw;
+        }
+
+        .stat-card {
+            position: relative;
+
+            display: flex;
+            align-items: center;
+
+            min-height: 5.92cqw;
+
+            padding: 0.75cqw 1.1cqw;
+
+            border: 1px solid #15344d;
+            border-radius: 0.55cqw;
+
+            background:
+                linear-gradient(110deg,
+                    #0c263b,
+                    #0a2033);
+
+            transition:
+                border-color 0.2s,
+                background 0.2s,
+                box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #34698d;
+
+            background:
+                linear-gradient(110deg,
+                    #10334e,
+                    #0b263c);
+
+            box-shadow: 0 0 12px #169eff12;
+        }
+
+        .stat-icon {
+            flex-shrink: 0;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 3.8cqw;
+            margin-right: 1.05cqw;
+
+            color: var(--icon-color);
+
+            filter: drop-shadow(0 2px 1px #0007);
+        }
+
+        .stat-icon svg {
+            width: 3.1cqw;
+            height: 3.1cqw;
+
+            stroke-width: 1.7;
+        }
+
+        .stat-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .stat-row {
+            display: flex;
+
+            justify-content: space-between;
+            align-items: center;
+
+            gap: 0.2cqw;
+        }
+
+        .stat-label {
+            font-family: "Barlow Condensed", sans-serif;
+
+            font-size: 1.42cqw;
+            font-weight: 500;
+
+            text-transform: uppercase;
+
+            line-height: 1.15;
+
+            white-space: nowrap;
+
+            color: var(--secondary-text);
+        }
+
+        .stat-value {
+            margin-top: 0.28cqw;
+
+            font-size: 1.47cqw;
+            font-weight: 400;
+
+            line-height: 1.2;
+
+            color: var(--cyan);
+        }
+
+        .stat-number {
+            font-family: "Barlow Condensed", sans-serif;
+
+            font-size: 1.45cqw;
+            font-weight: 500;
+
+            white-space: nowrap;
+
+            color: var(--cyan);
+        }
+
+        .green {
+            color: var(--green) !important;
+        }
+
+        .purple {
+            color: var(--purple) !important;
+        }
+
+        /* ==========================================
+           PROGRESS BARS
+        ========================================== */
+
+        .progress {
+            position: relative;
+
+            width: 100%;
+            height: 0.78cqw;
+
+            overflow: hidden;
+
+            margin-top: 0.8cqw;
+
+            border-radius: 1cqw;
+
+            background: #142f45;
+
+            box-shadow: inset 0 1px 3px #0007;
+        }
+
+        .progress-fill {
+            height: 100%;
+
+            width: var(--value);
+
+            border-radius: inherit;
+
+            background:
+                linear-gradient(90deg,
+                    #3299d4,
+                    #2a80b6);
+
+            box-shadow:
+                inset 0 1px 0 #ffffff28,
+                0 0 8px #1999ef20;
+        }
+
+        .progress-fill.green-fill {
+            background:
+                linear-gradient(90deg,
+                    #45ad68,
+                    #48a35e);
+        }
+
+        .progress.segmented::after {
+            content: "";
+
+            position: absolute;
+            inset: 0;
+
+            background:
+                repeating-linear-gradient(90deg,
+                    transparent 0%,
+                    transparent 13.4%,
+                    #061a2d 13.4%,
+                    #061a2d 14.28%);
+        }
+
+        /* ==========================================
+           CENTER — 3D SHOWCASE
+        ========================================== */
+
+        .showcase {
+            position: absolute;
+
+            left: 25%;
+            top: 15%;
+
+            width: 50%;
+            height: 69%;
+
+            z-index: 2;
+
+            cursor: grab;
+            touch-action: none;
+
+            outline: none;
+        }
+
+        .showcase.dragging {
+            cursor: grabbing;
+        }
+
+        .showcase canvas {
+            position: absolute;
+
+            inset: 0;
+
+            display: block;
+
+            width: 100%;
+            height: 100%;
+        }
+
+        .showcase-ring {
+            position: absolute;
+
+            width: 33cqw;
+            aspect-ratio: 1;
+
+            top: 22%;
+            left: 50%;
+
+            transform: translateX(-50%);
+
+            border: 1px solid #3076a21c;
+            border-radius: 50%;
+
+            background:
+                radial-gradient(circle,
+                    #3194ca0b,
+                    transparent 70%);
+
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .interaction-hint {
+            position: absolute;
+
+            bottom: 19%;
+
+            left: 50%;
+            transform: translateX(-50%);
+
+            display: flex;
+            align-items: center;
+
+            gap: 0.6cqw;
+
+            padding: 0.55cqw 1.1cqw;
+
+            background: #061827c9;
+
+            border: 1px solid #28516a;
+            border-radius: 0.5cqw;
+
+            font-size: 1.15cqw;
+            white-space: nowrap;
+
+            color: #93aec1;
+
+            opacity: 0;
+
+            pointer-events: none;
+            transition: opacity 0.25s;
+
+            z-index: 6;
+        }
+
+        .interaction-hint svg {
+            width: 1.5cqw;
+            height: 1.5cqw;
+        }
+
+        .showcase:hover~.interaction-hint {
+            opacity: 1;
+        }
+
+        .showcase.dragging~.interaction-hint {
+            opacity: 0;
+        }
+
+        /* ==========================================
+           BOTTOM DESCRIPTION
+        ========================================== */
+
+        .description {
+            position: absolute;
+
+            left: 33.5%;
+            bottom: 8%;
+
+            width: 32.5%;
+            min-height: 6.65cqw;
+
+            display: flex;
+            align-items: center;
+
+            gap: 1.5cqw;
+
+            padding: 1cqw 1.5cqw;
+
+            border: 1px solid #20435e;
+            border-radius: 0.65cqw;
+
+            background:
+                linear-gradient(135deg,
+                    #091f31dd,
+                    #071a2bd9);
+
+            color: #95aaba;
+
+            font-size: 1.43cqw;
+            line-height: 1.4;
+
+            z-index: 5;
+        }
+
+        .description svg {
+            width: 3.9cqw;
+            height: 3.9cqw;
+
+            flex-shrink: 0;
+
+            stroke-width: 1.3;
+
+            color: #6789a3;
+        }
+
+        /* ==========================================
+           RIGHT PANEL — LOCATION
+        ========================================== */
+
+        .location-panel {
+            top: 10.8%;
+            right: 2.5%;
+
+            width: 25.4%;
+            height: 45.8%;
+
+            padding: 0.9cqw;
+        }
+
+        .location-panel .panel-title {
+            height: 3.5cqw;
+
+            padding-left: 0.4cqw;
+            padding-bottom: 0.6cqw;
+        }
+
+        .map {
+            position: relative;
+
+            width: 100%;
+            height: 15.2cqw;
+
+            overflow: hidden;
+
+            border: 1px solid #28506a;
+            border-radius: 0.55cqw;
+
+            background: #07465a;
+        }
+
+        .map canvas {
+            display: block;
+
+            width: 100%;
+            height: 100%;
+        }
+
+        .map::after {
+            content: "";
+
+            position: absolute;
+            inset: 0;
+
+            background:
+                radial-gradient(ellipse,
+                    transparent 45%,
+                    #0415228a 100%);
+
+            box-shadow: inset 0 0 15px #0006;
+
+            pointer-events: none;
+        }
+
+        .map-marker {
+            position: absolute;
+
+            top: 53%;
+            left: 45%;
+
+            transform: translate(-50%, -50%);
+
+            width: 4cqw;
+            height: 4cqw;
+
+            display: grid;
+            place-items: center;
+
+            border: 1px solid #5dcbff;
+            border-radius: 50%;
+
+            background: #092c4cdb;
+
+            box-shadow:
+                0 0 12px #20aaff55,
+                inset 0 0 8px #1b8cce55;
+
+            color: #e2f3fc;
+
+            z-index: 2;
+        }
+
+        .map-marker svg {
+            width: 1.9cqw;
+            height: 1.9cqw;
+        }
+
+        .map-marker::after {
+            content: "";
+
+            position: absolute;
+            inset: -1px;
+
+            border: 1px solid #7cdbff;
+            border-radius: 50%;
+
+            animation: mapPulse 3s infinite;
+        }
+
+        @keyframes mapPulse {
+            0% {
+                opacity: 0.65;
+                transform: scale(1);
+            }
+
+            85%,
+            100% {
+                opacity: 0;
+                transform: scale(1.45);
+            }
+        }
+
+        .location-info {
+            padding: 1.25cqw 0.6cqw 0;
+        }
+
+        .location-label {
+            font-family: "Barlow Condensed", sans-serif;
+            font-size: 1.42cqw;
+            font-weight: 500;
+
+            text-transform: uppercase;
+
+            color: #7899b5;
+        }
+
+        .location-name {
+            margin-top: 0.3cqw;
+
+            font-size: 1.83cqw;
+            font-weight: 400;
+
+            color: var(--cyan);
+        }
+
+        .region {
+            display: flex;
+            align-items: center;
+
+            gap: 0.8cqw;
+
+            margin-top: 1.1cqw;
+
+            font-size: 1.43cqw;
+
+            color: #849daf;
+        }
+
+        .region svg {
+            width: 1.95cqw;
+            height: 1.95cqw;
+
+            color: #7596ad;
+        }
+
+        /* ==========================================
+           RIGHT PANEL — CATCH INFORMATION
+        ========================================== */
+
+        .catch-panel {
+            top: 59.3%;
+            right: 2.5%;
+
+            width: 25.4%;
+            height: 33.9%;
+
+            padding: 0.85cqw;
+        }
+
+        .catch-panel .panel-title {
+            height: 3.4cqw;
+
+            padding: 0 0.2cqw 0.6cqw;
+        }
+
+        .catch-panel .panel-title svg {
+            width: 3.5cqw;
+        }
+
+        .catch-list {
+            display: flex;
+            flex-direction: column;
+
+            gap: 0.45cqw;
+        }
+
+        .catch-card {
+            min-height: 4.6cqw;
+
+            padding: 0.65cqw 0.8cqw;
+        }
+
+        .catch-card:first-child {
+            min-height: 6cqw;
+        }
+
+        .catch-card:last-child {
+            min-height: 5.4cqw;
+        }
+
+        .catch-card .stat-icon {
+            width: 3cqw;
+            margin-right: 1.1cqw;
+        }
+
+        .catch-card .stat-icon svg {
+            width: 2.8cqw;
+            height: 2.8cqw;
+        }
+
+        .catch-card .stat-label {
+            font-size: 1.4cqw;
+        }
+
+        .catch-total {
+            color: #a1b6c7;
+        }
+
+        .rare-fish {
+            width: 4.2cqw;
+            height: 2.7cqw;
+
+            flex-shrink: 0;
+
+            filter: drop-shadow(0 2px 3px #0009);
+        }
+
+        /* ==========================================
+           MODEL LOADING MESSAGE
+        ========================================== */
+
+        .model-message {
+            position: absolute;
+
+            left: 50%;
+            top: 49%;
+
+            transform: translate(-50%, -50%);
+
+            padding: 1cqw 2cqw;
+
+            border: 1px solid #2b688b;
+            border-radius: 0.6cqw;
+
+            background: #051a2eea;
+
+            font-size: 1.6cqw;
+            color: var(--cyan);
+
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .game-screen.drag-over {
+            border-color: #67d2ff;
+
+            box-shadow:
+                inset 0 0 80px #1688c955,
+                0 0 30px #1688c944;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="game-screen" id="gameScreen">
+
+        <!-- ======================================
+         HEADER
+    ======================================= -->
+
+        <header class="main-header">
+
+            <div class="header-decoration">
+                <span class="decor-line"></span>
+
+                <i data-lucide="ship-wheel"></i>
+
+                <span class="decor-line right"></span>
+            </div>
+
+            <h1>FISHING BOAT</h1>
+
+            <div class="level-container">
+                <div class="level" id="boatLevel">
+                    LVL 12
+                </div>
+            </div>
+
+        </header>
+
+
+        <!-- ======================================
+         BOAT PROPERTIES
+    ======================================= -->
+
+        <section class="panel properties-panel">
+
+            <h2 class="panel-title">
+                Boat Properties
+            </h2>
+
+            <div class="stats-list">
+
+                <!-- Boat Name -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="ship"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-label">
+                            Boat Name
+                        </div>
+
+                        <div class="stat-value" id="boatName">
+                            Sea Wanderer
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Boat Type -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="sailboat"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-label">
+                            Boat Type
+                        </div>
+
+                        <div class="stat-value" id="boatType">
+                            Fishing Boat
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Durability -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="shield-plus"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-row">
+
+                            <span class="stat-label">
+                                Durability
+                            </span>
+
+                            <span class="stat-number green" id="durability">
+                                85%
+                            </span>
+
+                        </div>
+
+                        <div class="progress">
+                            <div class="progress-fill green-fill" id="durabilityBar" style="--value:85%">
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Speed -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="gauge"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-row">
+
+                            <span class="stat-label">
+                                Speed
+                            </span>
+
+                            <span class="stat-number" id="speed">
+                                18 Knots
+                            </span>
+
+                        </div>
+
+                        <div class="progress segmented">
+                            <div class="progress-fill" id="speedBar" style="--value:77%">
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Storage -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="package"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-row">
+
+                            <span class="stat-label">
+                                Storage Capacity
+                            </span>
+
+                            <span class="stat-number" id="storage">
+                                600 kg
+                            </span>
+
+                        </div>
+
+                        <div class="progress segmented">
+                            <div class="progress-fill" id="storageBar" style="--value:74%">
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Fuel -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="fuel"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-row">
+
+                            <span class="stat-label">
+                                Fuel Capacity
+                            </span>
+
+                            <span class="stat-number" id="fuel">
+                                320 L
+                            </span>
+
+                        </div>
+
+                        <div class="progress segmented">
+                            <div class="progress-fill" id="fuelBar" style="--value:62%">
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Gear -->
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="fish-symbol"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-label">
+                            Weapon / Gear
+                        </div>
+
+                        <div class="stat-value" id="gear">
+                            Basic Fishing Gear
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ======================================
+         INTERACTIVE 3D BOAT
+    ======================================= -->
+
+        <div class="showcase-ring"></div>
+
+        <div class="showcase" id="showcase" tabindex="0" aria-label="Interactive 3D fishing boat">
+
+        </div>
+
+        <div class="interaction-hint">
+
+            <i data-lucide="mouse"></i>
+
+            Drag to rotate
+            &nbsp;•&nbsp;
+            Scroll to zoom
+            &nbsp;•&nbsp;
+            Double-click to reset
+
+        </div>
+
+        <div class="model-message hidden" id="modelMessage">
+            Loading 3D model...
+        </div>
+
+
+        <!-- ======================================
+         BOAT DESCRIPTION
+    ======================================= -->
+
+        <div class="description">
+
+            <i data-lucide="grid-3x3"></i>
+
+            <span id="boatDescription">
+                A reliable boat built for hard work and
+                long days at sea.
+            </span>
+
+        </div>
+
+
+        <!-- ======================================
+         LOCATION PANEL
+    ======================================= -->
+
+        <section class="panel location-panel">
+
+            <h2 class="panel-title">
+
+                <i data-lucide="map-pin"></i>
+                Location
+
+            </h2>
+
+            <div class="map">
+
+                <canvas id="locationMap" width="600" height="390">
+                </canvas>
+
+                <div class="map-marker">
+                    <i data-lucide="ship"></i>
+                </div>
+
+            </div>
+
+            <div class="location-info">
+
+                <div class="location-label">
+                    Current Area
+                </div>
+
+                <div class="location-name" id="locationName">
+                    Silverstrand Coast
+                </div>
+
+                <div class="region">
+
+                    <i data-lucide="crosshair"></i>
+
+                    <span id="regionName">
+                        North Atlantic
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ======================================
+         CATCH INFORMATION
+    ======================================= -->
+
+        <section class="panel catch-panel">
+
+            <h2 class="panel-title">
+
+                <i data-lucide="fish"></i>
+                Catch Information
+
+            </h2>
+
+            <div class="catch-list">
+
+                <!-- Fish Held -->
+
+                <div class="stat-card catch-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="shopping-basket"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-row">
+
+                            <span class="stat-label">
+                                Fish Held
+                            </span>
+
+                            <span class="stat-number catch-total">
+
+                                <span class="green" id="fishHeld">
+                                    128
+                                </span>
+
+                                / <span id="fishCapacity">600</span> kg
+
+                            </span>
+
+                        </div>
+
+                        <div class="progress">
+
+                            <div class="progress-fill green-fill" id="fishBar" style="--value:21.33%">
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Fish Count -->
+
+                <div class="stat-card catch-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="fish"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-row">
+
+                            <span class="stat-label">
+                                Fish Count (Est.)
+                            </span>
+
+                            <span class="stat-number" id="fishCount">
+                                43
+                            </span>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rarest Catch -->
+
+                <div class="stat-card catch-card">
+
+                    <div class="stat-icon">
+                        <i data-lucide="star"></i>
+                    </div>
+
+                    <div class="stat-content">
+
+                        <div class="stat-label">
+                            Rarest Catch
+                        </div>
+
+                        <div class="stat-value purple" id="rareFishName">
+                            Golden Tuna
+                        </div>
+
+                    </div>
+
+                    <!-- Golden Tuna Illustration -->
+
+                    <svg class="rare-fish" viewBox="0 0 100 60">
+
+                        <defs>
+
+                            <linearGradient id="goldFish" x1="0" y1="0" x2="0" y2="1">
+
+                                <stop offset="0%" stop-color="#65512e" />
+
+                                <stop offset="48%" stop-color="#dcc280" />
+
+                                <stop offset="100%" stop-color="#756039" />
+
+                            </linearGradient>
+
+                        </defs>
+
+                        <path d="M70 28 L94 10 L87 30 L95 48 L70 35Z" fill="#92763c" stroke="#c5a359"
+                            stroke-width="1.5" />
+
+                        <path d="M35 19 L46 5 L56 19Z" fill="#a98743" />
+
+                        <path d="M43 39 L54 53 L58 38Z" fill="#917137" />
+
+                        <path d="M5 32
+                             Q18 12 45 16
+                             Q62 17 79 30
+                             Q61 44 39 43
+                             Q18 43 5 32Z" fill="url(#goldFish)" stroke="#c2a875" stroke-width="1.5" />
+
+                        <path d="M10 33 Q40 27 71 32" fill="none" stroke="#f0dd9a" stroke-width="2" />
+
+                        <path d="M33 31 L51 36 L42 41Z" fill="#8f743b" />
+
+                        <circle cx="19" cy="27" r="3.4" fill="#12191b" />
+
+                        <circle cx="18" cy="26" r="1" fill="#fff" />
+
+                    </svg>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ==========================================
+     GAME DATA
+========================================== -->
+
+    <script>
+
+        const boatData = {
+
+            name: "Sea Wanderer",
+
+            type: "Fishing Boat",
+
+            level: 12,
+
+            durability: 85,
+
+            speed: 18,
+
+            maxSpeed: 24,
+
+            storage: 600,
+
+            maxStorage: 800,
+
+            fuel: 320,
+
+            maxFuel: 520,
+
+            gear: "Basic Fishing Gear",
+
+            location: "Silverstrand Coast",
+
+            region: "North Atlantic",
+
+            fishHeld: 128,
+
+            fishCount: 43,
+
+            rareFish: "Golden Tuna",
+
+            description:
+                "A reliable boat built for hard work and long days at sea."
+
+        };
+
+
+        function updateBoatUI(data) {
+
+            const setText = (id, value) => {
+                document.getElementById(id).textContent = value;
+            };
+
+            const setBar = (id, value) => {
+
+                const percentage = Math.min(
+                    100,
+                    Math.max(0, value)
+                );
+
+                document.getElementById(id)
+                    .style.setProperty(
+                        "--value",
+                        percentage + "%"
+                    );
+            };
+
+            setText("boatName", data.name);
+
+            setText("boatType", data.type);
+
+            setText("boatLevel", "LVL " + data.level);
+
+            setText("durability", data.durability + "%");
+
+            setText("speed", data.speed + " Knots");
+
+            setText("storage", data.storage + " kg");
+
+            setText("fuel", data.fuel + " L");
+
+            setText("gear", data.gear);
+
+            setText("locationName", data.location);
+
+            setText("regionName", data.region);
+
+            setText("fishHeld", data.fishHeld);
+
+            setText("fishCapacity", data.storage);
+
+            setText("fishCount", data.fishCount);
+
+            setText("rareFishName", data.rareFish);
+
+            setText("boatDescription", data.description);
+
+            setBar("durabilityBar", data.durability);
+
+            setBar(
+                "speedBar",
+                data.speed / data.maxSpeed * 100
+            );
+
+            setBar(
+                "storageBar",
+                data.storage / data.maxStorage * 100
+            );
+
+            setBar(
+                "fuelBar",
+                data.fuel / data.maxFuel * 100
+            );
+
+            setBar(
+                "fishBar",
+                data.fishHeld / data.storage * 100
+            );
+        }
+
+        updateBoatUI(boatData);
+
+        window.lucide?.createIcons();
+
+    </script>
+
+
+    <!-- ==========================================
+     PROCEDURAL LOCATION MAP
+========================================== -->
+
+    <script>
+
+        function createLocationMap() {
+
+            const canvas = document.getElementById("locationMap");
+
+            const ctx = canvas.getContext("2d");
+
+            const width = canvas.width;
+            const height = canvas.height;
+
+            const image = ctx.createImageData(width, height);
+
+            function hash(x, y) {
+
+                const n = Math.sin(
+                    x * 127.1 + y * 311.7
+                ) * 43758.5453;
+
+                return n - Math.floor(n);
+            }
+
+            function noise(x, y) {
+
+                const ix = Math.floor(x);
+                const iy = Math.floor(y);
+
+                let fx = x - ix;
+                let fy = y - iy;
+
+                fx = fx * fx * (3 - 2 * fx);
+                fy = fy * fy * (3 - 2 * fy);
+
+                const a = hash(ix, iy);
+                const b = hash(ix + 1, iy);
+                const c = hash(ix, iy + 1);
+                const d = hash(ix + 1, iy + 1);
+
+                return (
+                    a * (1 - fx) + b * fx
+                ) * (1 - fy) + (
+                    c * (1 - fx) + d * fx
+                ) * fy;
+            }
+
+            function fbm(x, y) {
+
+                let value = 0;
+                let amplitude = 0.5;
+
+                for (let i = 0; i < 6; i++) {
+
+                    value += noise(x, y) * amplitude;
+
+                    x *= 2.05;
+                    y *= 2.05;
+
+                    amplitude *= 0.5;
+                }
+
+                return value;
+            }
+
+            function island(u, v, x, y, rx, ry) {
+
+                return 1 - Math.hypot(
+                    (u - x) / rx,
+                    (v - y) / ry
+                );
+            }
+
+            for (let y = 0; y < height; y++) {
+
+                for (let x = 0; x < width; x++) {
+
+                    const u = x / width;
+                    const v = y / height;
+
+                    const detail = fbm(
+                        u * 11 + 23,
+                        v * 9 + 15
+                    );
+
+                    const terrain = Math.max(
+
+                        island(u, v, 0.20, -0.03, 0.28, 0.32),
+
+                        island(u, v, 0.91, 0.66, 0.22, 0.47),
+
+                        island(u, v, 0.81, 0.33, 0.18, 0.19),
+
+                        island(u, v, -0.03, 0.90, 0.28, 0.37),
+
+                        island(u, v, 0.87, 0.98, 0.27, 0.28)
+
+                    ) + (detail - 0.48) * 0.85;
+
+                    const grain = hash(x, y) * 13;
+
+                    let r, g, b;
+
+                    if (terrain > 0.12) {
+
+                        const vegetation = fbm(
+                            u * 28,
+                            v * 28
+                        );
+
+                        r = 30 + vegetation * 79 + grain;
+                        g = 47 + vegetation * 69 + grain;
+                        b = 25 + vegetation * 29 + grain;
+
+                    } else if (terrain > 0.025) {
+
+                        r = 103 + grain * 2;
+                        g = 99 + grain * 2;
+                        b = 73 + grain * 2;
+
+                    } else if (terrain > -0.02) {
+
+                        r = 112 + grain * 3;
+                        g = 152 + grain * 3;
+                        b = 145 + grain * 3;
+
+                    } else {
+
+                        const coastal = Math.exp(
+                            terrain * 4
+                        );
+
+                        const waves = noise(
+                            x * 0.08,
+                            y * 0.31
+                        ) * 11;
+
+                        r = 3 + coastal * 11 + waves;
+
+                        g = 43 + coastal * 62 + waves + grain;
+
+                        b = 60 + coastal * 54 + waves + grain;
+                    }
+
+                    const index = (y * width + x) * 4;
+
+                    image.data[index] = r;
+                    image.data[index + 1] = g;
+                    image.data[index + 2] = b;
+                    image.data[index + 3] = 255;
+                }
+            }
+
+            ctx.putImageData(image, 0, 0);
+        }
+
+        createLocationMap();
+
+    </script>
+
+
+    <!-- ==========================================
+     THREE.JS INTERACTIVE BOAT SHOWCASE
+========================================== -->
+
+    <script type="module">
+
+        import * as THREE from "three";
+
+        import {
+            GLTFLoader
+        } from "three/addons/loaders/GLTFLoader.js";
+
+        import {
+            RoomEnvironment
+        } from "three/addons/environments/RoomEnvironment.js";
+
+
+        /* ==========================================
+           3D VIEWER SETTINGS
+        ========================================== */
+
+        const SETTINGS = {
+
+            // Leave empty to use the default fishing boat.
+            // Example: "./assets/fishing_boat.glb"
+
+            modelPath: "",
+
+            // Mouse sensitivity
+
+            pitchSensitivity: 0.008,
+
+            yawSensitivity: 0.008,
+
+            // Pitch limits in degrees
+
+            minPitch: -35,
+
+            maxPitch: 35,
+
+            // Enable or disable horizontal rotation
+
+            allowYaw: true,
+
+            // Enable zoom
+
+            allowZoom: true,
+
+            // Idle floating animation
+
+            enableFloating: true,
+
+            // Camera
+
+            defaultDistance: 12.5,
+
+            minDistance: 8,
+
+            maxDistance: 19,
+
+            // Model orientation correction
+            // Useful if your GLB faces the wrong direction.
+
+            modelRotationY: 0,
+
+            // Smooth rotation factor
+
+            smoothing: 0.12
+
+        };
+
+
+        /* ==========================================
+           SCENE SETUP
+        ========================================== */
+
+        const container = document.getElementById("showcase");
+
+        const gameScreen = document.getElementById("gameScreen");
+
+        const message = document.getElementById("modelMessage");
+
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(
+            35,
+            container.clientWidth / container.clientHeight,
+            0.1,
+            150
+        );
+
+        const renderer = new THREE.WebGLRenderer({
+
+            antialias: true,
+            alpha: true,
+            powerPreference: "high-performance"
+
+        });
+
+        renderer.setPixelRatio(
+            Math.min(window.devicePixelRatio, 2)
+        );
+
+        renderer.setSize(
+            container.clientWidth,
+            container.clientHeight
+        );
+
+        renderer.setClearColor(0x000000, 0);
+
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+        renderer.toneMappingExposure = 1.15;
+
+        renderer.shadowMap.enabled = true;
+
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        container.appendChild(renderer.domElement);
+
+
+        /* ==========================================
+           ENVIRONMENT LIGHTING
+        ========================================== */
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+
+        const environment = new RoomEnvironment();
+
+        scene.environment = pmrem.fromScene(
+            environment,
+            0.04
+        ).texture;
+
+        scene.environmentIntensity = 0.45;
+
+        environment.dispose();
+        pmrem.dispose();
+
+        const hemisphereLight = new THREE.HemisphereLight(
+            0xb9d9f2,
+            0x173042,
+            1.15
+        );
+
+        scene.add(hemisphereLight);
+
+        // Warm main light
+
+        const keyLight = new THREE.DirectionalLight(
+            0xffedce,
+            2.7
+        );
+
+        keyLight.position.set(-5, 9, 7);
+
+        keyLight.castShadow = true;
+
+        keyLight.shadow.mapSize.set(1024, 1024);
+
+        keyLight.shadow.camera.left = -6;
+        keyLight.shadow.camera.right = 6;
+        keyLight.shadow.camera.top = 6;
+        keyLight.shadow.camera.bottom = -6;
+
+        keyLight.shadow.bias = -0.0003;
+
+        scene.add(keyLight);
+
+        // Cool rim lighting
+
+        const rimLight = new THREE.DirectionalLight(
+            0x70caff,
+            2.1
+        );
+
+        rimLight.position.set(4, 6, -6);
+
+        scene.add(rimLight);
+
+        // Fill lighting
+
+        const fillLight = new THREE.DirectionalLight(
+            0x8baac8,
+            0.9
+        );
+
+        fillLight.position.set(6, 2, 4);
+
+        scene.add(fillLight);
+
+
+        /* ==========================================
+           MODEL HIERARCHY
+    
+           Pitch Pivot
+              └─ Yaw Pivot
+                   └─ Floating Pivot
+                        └─ Boat Model
+        ========================================== */
+
+        const pitchPivot = new THREE.Group();
+
+        const yawPivot = new THREE.Group();
+
+        const floatingPivot = new THREE.Group();
+
+        scene.add(pitchPivot);
+
+        pitchPivot.add(yawPivot);
+
+        yawPivot.add(floatingPivot);
+
+        // Rotate around a horizontal screen-relative axis.
+
+        const pitchAxis = new THREE.Vector3(
+            1,
+            0,
+            0.47
+        ).normalize();
+
+        let activeBoat = null;
+
+
+        /* ==========================================
+           PROCEDURAL WEATHERED MATERIAL
+        ========================================== */
+
+        function makePaintMaterial(
+            color,
+            roughness = 0.8,
+            metalness = 0.15
+        ) {
+
+            const canvas = document.createElement("canvas");
+
+            canvas.width = 512;
+            canvas.height = 512;
+
+            const ctx = canvas.getContext("2d");
+
+            ctx.fillStyle = color;
+
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Surface imperfections
+
+            for (let i = 0; i < 18000; i++) {
+
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+
+                ctx.fillStyle = Math.random() > 0.5
+                    ? "rgba(255,255,255,0.055)"
+                    : "rgba(0,0,0,0.08)";
+
+                ctx.fillRect(
+                    x,
+                    y,
+                    Math.random() * 2,
+                    Math.random() * 2
+                );
+            }
+
+            // Weathered scratches
+
+            for (let i = 0; i < 270; i++) {
+
+                ctx.strokeStyle = Math.random() > 0.7
+                    ? "rgba(143,79,34,0.30)"
+                    : "rgba(15,18,22,0.12)";
+
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+
+                ctx.beginPath();
+
+                ctx.moveTo(x, y);
+
+                ctx.lineTo(
+                    x + Math.random() * 22,
+                    y + Math.random() * 4
+                );
+
+                ctx.stroke();
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+
+            texture.colorSpace = THREE.SRGBColorSpace;
+
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+
+            return new THREE.MeshStandardMaterial({
+
+                map: texture,
+
+                roughness,
+
+                metalness,
+
+                side: THREE.DoubleSide
+
+            });
+        }
+
+
+        /* ==========================================
+           PLACEHOLDER FISHING BOAT
+        ========================================== */
+
+        function createFishingBoat() {
+
+            const boat = new THREE.Group();
+
+            const hullMaterial = makePaintMaterial(
+                "#29485a",
+                0.8,
+                0.32
+            );
+
+            const darkHull = makePaintMaterial(
+                "#182c39",
+                0.86,
+                0.25
+            );
+
+            const cabinMaterial = makePaintMaterial(
+                "#bbb4a0",
+                0.82,
+                0.08
+            );
+
+            const roofMaterial = makePaintMaterial(
+                "#d1c6ad",
+                0.78,
+                0.12
+            );
+
+            const deckMaterial = makePaintMaterial(
+                "#796551",
+                0.93,
+                0.05
+            );
+
+            const steel = new THREE.MeshStandardMaterial({
+
+                color: 0x887962,
+
+                roughness: 0.64,
+
+                metalness: 0.76
+
+            });
+
+            const darkSteel = new THREE.MeshStandardMaterial({
+
+                color: 0x3a3c3b,
+
+                roughness: 0.65,
+
+                metalness: 0.66
+
+            });
+
+            const windowMaterial = new THREE.MeshStandardMaterial({
+
+                color: 0x132936,
+
+                roughness: 0.16,
+
+                metalness: 0.45,
+
+                emissive: 0x061017,
+
+                emissiveIntensity: 0.8
+
+            });
+
+            const rubber = new THREE.MeshStandardMaterial({
+
+                color: 0x16191a,
+
+                roughness: 0.95
+
+            });
+
+            const orange = new THREE.MeshStandardMaterial({
+
+                color: 0xc94c22,
+
+                roughness: 0.8
+
+            });
+
+            const rope = new THREE.MeshStandardMaterial({
+
+                color: 0x6c593d,
+
+                roughness: 1
+
+            });
+
+            const white = new THREE.MeshStandardMaterial({
+
+                color: 0xe5d8be,
+
+                roughness: 0.8
+
+            });
+
+
+            function mesh(geometry, material) {
+
+                const object = new THREE.Mesh(
+                    geometry,
+                    material
+                );
+
+                object.castShadow = true;
+                object.receiveShadow = true;
+
+                boat.add(object);
+
+                return object;
+            }
+
+
+            function box(x, y, z, w, h, d, material) {
+
+                const object = mesh(
+                    new THREE.BoxGeometry(w, h, d),
+                    material
+                );
+
+                object.position.set(x, y, z);
+
+                return object;
+            }
+
+
+            function cylinder(
+                x, y, z,
+                radius,
+                height,
+                material
+            ) {
+
+                const object = mesh(
+
+                    new THREE.CylinderGeometry(
+                        radius,
+                        radius,
+                        height,
+                        20
+                    ),
+
+                    material
+                );
+
+                object.position.set(x, y, z);
+
+                return object;
+            }
+
+
+            function rod(start, end, radius, material) {
+
+                const a = new THREE.Vector3(...start);
+
+                const b = new THREE.Vector3(...end);
+
+                const direction = b.clone().sub(a);
+
+                const length = direction.length();
+
+                const object = cylinder(
+
+                    (a.x + b.x) / 2,
+
+                    (a.y + b.y) / 2,
+
+                    (a.z + b.z) / 2,
+
+                    radius,
+
+                    length,
+
+                    material
+                );
+
+                object.quaternion.setFromUnitVectors(
+
+                    new THREE.Vector3(0, 1, 0),
+
+                    direction.normalize()
+                );
+
+                return object;
+            }
+
+
+            function torus(
+                x, y, z,
+                radius,
+                tube,
+                material
+            ) {
+
+                const object = mesh(
+
+                    new THREE.TorusGeometry(
+                        radius,
+                        tube,
+                        12,
+                        36
+                    ),
+
+                    material
+                );
+
+                object.position.set(x, y, z);
+
+                return object;
+            }
+
+
+            /* --------------------------------------
+               HULL GEOMETRY
+            -------------------------------------- */
+
+            const stations = [
+
+                // X position, width, height offset
+
+                [-3.45, 0.055, 0.28],
+
+                [-3.00, 0.61, 0.18],
+
+                [-2.35, 0.95, 0.08],
+
+                [-1.60, 1.08, 0.02],
+
+                [0.00, 1.13, 0.00],
+
+                [1.60, 1.10, 0.015],
+
+                [2.65, 0.94, 0.07],
+
+                [3.05, 0.82, 0.12]
+
+            ];
+
+            const rings = stations.map(([x, w, lift]) => {
+
+                return [
+
+                    [x, 0.72 + lift, -w],
+
+                    [x, -0.16 + lift, -w * 0.91],
+
+                    [x, -0.60 + lift, -w * 0.63],
+
+                    [x, -0.80 + lift, 0],
+
+                    [x, -0.60 + lift, w * 0.63],
+
+                    [x, -0.16 + lift, w * 0.91],
+
+                    [x, 0.72 + lift, w]
+
+                ];
+            });
+
+
+            function surface(points, material) {
+
+                const geometry = new THREE.BufferGeometry();
+
+                geometry.setAttribute(
+
+                    "position",
+
+                    new THREE.Float32BufferAttribute(
+
+                        points.flat(),
+
+                        3
+                    )
+                );
+
+                geometry.setAttribute(
+
+                    "uv",
+
+                    new THREE.Float32BufferAttribute(
+
+                        [
+                            0, 0,
+                            1, 0,
+                            1, 1,
+                            0, 0,
+                            1, 1,
+                            0, 1
+                        ],
+
+                        2
+                    )
+                );
+
+                geometry.computeVertexNormals();
+
+                return mesh(geometry, material);
+            }
+
+
+            for (let i = 0; i < rings.length - 1; i++) {
+
+                const a = rings[i];
+                const b = rings[i + 1];
+
+                for (let j = 0; j < 6; j++) {
+
+                    const material = (
+                        j === 0 || j === 5
+                    ) ? hullMaterial : darkHull;
+
+                    surface([
+
+                        a[j],
+                        b[j],
+                        b[j + 1],
+
+                        a[j],
+                        b[j + 1],
+                        a[j + 1]
+
+                    ], material);
+                }
+
+                // Deck
+
+                surface([
+
+                    a[0],
+                    a[6],
+                    b[6],
+
+                    a[0],
+                    b[6],
+                    b[0]
+
+                ], deckMaterial);
+
+
+                for (const side of [-1, 1]) {
+
+                    const first = stations[i];
+                    const second = stations[i + 1];
+
+                    // Upper hull trim
+
+                    rod(
+
+                        [
+                            first[0],
+                            0.75 + first[2],
+                            side * first[1]
+                        ],
+
+                        [
+                            second[0],
+                            0.75 + second[2],
+                            side * second[1]
+                        ],
+
+                        0.045,
+
+                        steel
+                    );
+
+                    // Lower weathered trim
+
+                    rod(
+
+                        [
+                            first[0],
+                            0.31 + first[2],
+                            side * first[1] * 0.96
+                        ],
+
+                        [
+                            second[0],
+                            0.31 + second[2],
+                            side * second[1] * 0.96
+                        ],
+
+                        0.026,
+
+                        darkSteel
+                    );
+
+                    // Railing
+
+                    rod(
+
+                        [
+                            first[0],
+                            1.15 + first[2],
+                            side * first[1]
+                        ],
+
+                        [
+                            second[0],
+                            1.15 + second[2],
+                            side * second[1]
+                        ],
+
+                        0.021,
+
+                        steel
+                    );
+
+                    rod(
+
+                        [
+                            first[0],
+                            0.75 + first[2],
+                            side * first[1]
+                        ],
+
+                        [
+                            first[0],
+                            1.15 + first[2],
+                            side * first[1]
+                        ],
+
+                        0.024,
+
+                        steel
+                    );
+                }
+            }
+
+
+            // Close the bow and stern.
+
+            for (const ring of [rings[0], rings.at(-1)]) {
+
+                const points = [];
+
+                for (let i = 1; i < ring.length - 1; i++) {
+
+                    points.push(
+                        ...ring[0],
+                        ...ring[i],
+                        ...ring[i + 1]
+                    );
+                }
+
+                const geometry = new THREE.BufferGeometry();
+
+                geometry.setAttribute(
+                    "position",
+                    new THREE.Float32BufferAttribute(points, 3)
+                );
+
+                geometry.computeVertexNormals();
+
+                const endMaterial = new THREE.MeshStandardMaterial({
+
+                    color: 0x29485a,
+
+                    roughness: 0.8,
+
+                    side: THREE.DoubleSide
+                });
+
+                mesh(geometry, endMaterial);
+            }
+
+
+            /* --------------------------------------
+               CABIN
+            -------------------------------------- */
+
+            box(
+                -0.82, 1.36, 0,
+                2.04, 1.27, 1.62,
+                cabinMaterial
+            );
+
+            box(
+                -0.82, 2.025, 0,
+                2.28, 0.11, 1.88,
+                roofMaterial
+            );
+
+            box(
+                -0.82, 1.966, 0,
+                2.20, 0.055, 1.80,
+                darkSteel
+            );
+
+            // Left and right windows
+
+            for (const side of [-1, 1]) {
+
+                for (let i = 0; i < 3; i++) {
+
+                    const x = -1.46 + i * 0.63;
+
+                    box(
+
+                        x, 1.61, side * 0.821,
+
+                        0.49, 0.52, 0.045,
+
+                        darkSteel
+                    );
+
+                    box(
+
+                        x, 1.61, side * 0.849,
+
+                        0.405, 0.435, 0.026,
+
+                        windowMaterial
+                    );
+                }
+
+                // Cabin trim
+
+                box(
+
+                    -0.82, 1.27, side * 0.827,
+
+                    2.0, 0.035, 0.035,
+
+                    steel
+                );
+            }
+
+            // Front windows
+
+            for (let i = 0; i < 3; i++) {
+
+                const z = -0.51 + i * 0.51;
+
+                box(
+
+                    -1.857, 1.61, z,
+
+                    0.045, 0.5, 0.425,
+
+                    darkSteel
+                );
+
+                box(
+
+                    -1.885, 1.61, z,
+
+                    0.025, 0.42, 0.345,
+
+                    windowMaterial
+                );
+            }
+
+            // Rear cabin door
+
+            box(
+
+                0.22, 1.31, 0,
+
+                0.05, 1.05, 0.72,
+
+                darkSteel
+            );
+
+            box(
+
+                0.255, 1.31, 0,
+
+                0.04, 0.98, 0.65,
+
+                cabinMaterial
+            );
+
+            box(
+
+                0.285, 1.58, 0,
+
+                0.025, 0.34, 0.46,
+
+                windowMaterial
+            );
+
+
+            /* --------------------------------------
+               LIFE BUOY
+            -------------------------------------- */
+
+            torus(
+
+                -0.47, 1.03, 0.91,
+
+                0.245, 0.065,
+
+                orange
+            );
+
+            for (let i = 0; i < 4; i++) {
+
+                const angle = i * Math.PI / 2 + 0.3;
+
+                const ringPart = mesh(
+
+                    new THREE.TorusGeometry(
+
+                        0.245,
+
+                        0.068,
+
+                        12,
+
+                        10,
+
+                        0.33
+                    ),
+
+                    white
+                );
+
+                ringPart.position.set(
+                    -0.47, 1.03, 0.91
+                );
+
+                ringPart.rotation.z = angle;
+            }
+
+
+            /* --------------------------------------
+               RUBBER TIRE FENDERS
+            -------------------------------------- */
+
+            for (const side of [-1, 1]) {
+
+                for (const x of [-1.95, 0.55, 1.95]) {
+
+                    const z = side * (
+                        x === -1.95 ? 1.05 : 1.12
+                    );
+
+                    torus(
+
+                        x, 0.36, z,
+
+                        0.235, 0.088,
+
+                        rubber
+                    );
+
+                    rod(
+
+                        [x, 0.55, z],
+
+                        [x, 0.95, z * 0.97],
+
+                        0.014,
+
+                        rope
+                    );
+                }
+            }
+
+
+            /* --------------------------------------
+               MAIN MAST
+            -------------------------------------- */
+
+            rod(
+
+                [-0.70, 2.05, 0],
+
+                [-0.70, 4.38, 0],
+
+                0.047,
+
+                steel
+            );
+
+            rod(
+
+                [-0.70, 3.72, -0.68],
+
+                [-0.70, 3.72, 0.68],
+
+                0.034,
+
+                steel
+            );
+
+            rod(
+
+                [-0.70, 3.10, -0.48],
+
+                [-0.70, 3.10, 0.48],
+
+                0.025,
+
+                steel
+            );
+
+            cylinder(
+
+                -0.70, 4.41, 0,
+
+                0.075, 0.10,
+
+                steel
+            );
+
+            // Mast cables
+
+            for (const side of [-1, 1]) {
+
+                rod(
+
+                    [-0.70, 3.9, 0],
+
+                    [-1.78, 2.05, side * 0.73],
+
+                    0.009,
+
+                    darkSteel
+                );
+
+                rod(
+
+                    [-0.70, 3.7, 0],
+
+                    [0.10, 2.08, side * 0.70],
+
+                    0.009,
+
+                    darkSteel
+                );
+            }
+
+            // Chimney
+
+            cylinder(
+
+                -1.38, 2.30, -0.27,
+
+                0.14, 0.45,
+
+                darkSteel
+            );
+
+            cylinder(
+
+                -1.38, 2.54, -0.27,
+
+                0.18, 0.055,
+
+                steel
+            );
+
+            // Roof equipment
+
+            box(
+
+                -0.07, 2.19, 0.05,
+
+                0.56, 0.23, 0.55,
+
+                darkSteel
+            );
+
+
+            /* --------------------------------------
+               FISHING CRANE
+            -------------------------------------- */
+
+            cylinder(
+
+                1.16, 1.23, -0.22,
+
+                0.125, 0.98,
+
+                darkSteel
+            );
+
+            rod(
+
+                [1.16, 1.25, -0.22],
+
+                [2.85, 3.38, -0.22],
+
+                0.067,
+
+                steel
+            );
+
+            rod(
+
+                [1.16, 1.20, 0.04],
+
+                [2.85, 3.38, 0.04],
+
+                0.05,
+
+                steel
+            );
+
+            rod(
+
+                [1.16, 1.23, -0.22],
+
+                [1.16, 3.34, -0.22],
+
+                0.051,
+
+                steel
+            );
+
+            rod(
+
+                [1.16, 3.34, -0.22],
+
+                [2.85, 3.38, -0.22],
+
+                0.015,
+
+                darkSteel
+            );
+
+            rod(
+
+                [-0.70, 3.63, 0],
+
+                [1.16, 3.34, -0.22],
+
+                0.012,
+
+                darkSteel
+            );
+
+            rod(
+
+                [2.85, 3.38, -0.22],
+
+                [2.85, 1.56, -0.22],
+
+                0.016,
+
+                rope
+            );
+
+            torus(
+
+                2.85, 1.49, -0.22,
+
+                0.085, 0.021,
+
+                steel
+            );
+
+
+            /* --------------------------------------
+               WINCH AND FISHING EQUIPMENT
+            -------------------------------------- */
+
+            const winch = cylinder(
+
+                1.79, 1.12, 0.08,
+
+                0.30, 0.73,
+
+                rope
+            );
+
+            winch.rotation.x = Math.PI / 2;
+
+            for (const z of [-0.315, 0.475]) {
+
+                const side = cylinder(
+
+                    1.79, 1.12, z,
+
+                    0.34, 0.05,
+
+                    darkSteel
+                );
+
+                side.rotation.x = Math.PI / 2;
+            }
+
+            for (let i = 0; i < 10; i++) {
+
+                torus(
+
+                    1.79, 1.12, -0.25 + i * 0.069,
+
+                    0.301, 0.014,
+
+                    darkSteel
+                );
+            }
+
+            // Fishing crates
+
+            const crateMaterial = makePaintMaterial(
+                "#93472b"
+            );
+
+            box(
+
+                0.67, 0.93, 0.61,
+
+                0.65, 0.35, 0.52,
+
+                crateMaterial
+            );
+
+            box(
+
+                0.67, 1.125, 0.61,
+
+                0.69, 0.045, 0.56,
+
+                steel
+            );
+
+            box(
+
+                2.50, 0.98, 0.44,
+
+                0.56, 0.4, 0.51,
+
+                deckMaterial
+            );
+
+            return boat;
+        }
+
+
+        /* ==========================================
+           MODEL AUTO FIT
+        ========================================== */
+
+        let modelBottom = -2;
+
+        function displayBoat(model) {
+
+            if (activeBoat) {
+
+                floatingPivot.remove(activeBoat);
+
+                activeBoat.traverse(object => {
+
+                    if (!object.isMesh) return;
+
+                    object.geometry?.dispose();
+
+                    const materials = Array.isArray(object.material)
+                        ? object.material
+                        : [object.material];
+
+                    materials.forEach(material => {
+
+                        if (!material) return;
+
+                        for (const value of Object.values(material)) {
+
+                            if (value?.isTexture) {
+                                value.dispose();
+                            }
+                        }
+
+                        material.dispose();
+                    });
+                });
+            }
+
+            const wrapper = new THREE.Group();
+
+            model.rotation.y += THREE.MathUtils.degToRad(
+                SETTINGS.modelRotationY
+            );
+
+            wrapper.add(model);
+
+            wrapper.updateMatrixWorld(true);
+
+            const boundingBox = new THREE.Box3()
+                .setFromObject(wrapper);
+
+            const size = boundingBox.getSize(
+                new THREE.Vector3()
+            );
+
+            const center = boundingBox.getCenter(
+                new THREE.Vector3()
+            );
+
+            const largestSize = Math.max(
+
+                size.x,
+
+                size.y,
+
+                size.z,
+
+                0.001
+            );
+
+            const scale = 6.65 / largestSize;
+
+            model.position.sub(center);
+
+            wrapper.scale.setScalar(scale);
+
+            modelBottom = -size.y * scale * 0.5;
+
+            wrapper.traverse(object => {
+
+                if (object.isMesh) {
+
+                    object.castShadow = true;
+                    object.receiveShadow = true;
+                }
+            });
+
+            floatingPivot.add(wrapper);
+
+            activeBoat = wrapper;
+
+            positionOcean();
+        }
+
+
+        /* ==========================================
+           ANIMATED OCEAN
+        ========================================== */
+
+        const oceanGeometry = new THREE.PlaneGeometry(
+            17,
+            15,
+            100,
+            100
+        );
+
+        oceanGeometry.rotateX(-Math.PI / 2);
+
+        const oceanMaterial = new THREE.ShaderMaterial({
+
+            transparent: true,
+
+            depthWrite: false,
+
+            side: THREE.DoubleSide,
+
+            uniforms: {
+
+                uTime: { value: 0 },
+
+                uOpacity: { value: 0.94 }
+            },
+
+            vertexShader: `
+
+            uniform float uTime;
+
+            varying vec2 vUv;
+
+            varying vec3 vPosition;
+
+            void main() {
+
+                vUv = uv;
+
+                vec3 p = position;
+
+                p.y +=
+                    sin(p.x * 2.4 + uTime * 1.1)
+                    * 0.025;
+
+                p.y +=
+                    cos(p.z * 3.6 + uTime * 1.3)
+                    * 0.022;
+
+                p.y +=
+                    sin(
+                        p.x * 5.0 +
+                        p.z * 4.0 +
+                        uTime * 1.6
+                    ) * 0.012;
+
+                vPosition = p;
+
+                gl_Position =
+                    projectionMatrix *
+                    modelViewMatrix *
+                    vec4(p, 1.0);
+            }
+        `,
+
+            fragmentShader: `
+
+            uniform float uTime;
+
+            uniform float uOpacity;
+
+            varying vec2 vUv;
+
+            varying vec3 vPosition;
+
+
+            float hash(vec2 p) {
+
+                return fract(
+                    sin(
+                        dot(
+                            p,
+                            vec2(127.1, 311.7)
+                        )
+                    ) * 43758.5453123
+                );
+            }
+
+
+            float noise(vec2 p) {
+
+                vec2 i = floor(p);
+
+                vec2 f = fract(p);
+
+                f = f * f * (3.0 - 2.0 * f);
+
+                return mix(
+
+                    mix(
+                        hash(i),
+                        hash(i + vec2(1.0, 0.0)),
+                        f.x
+                    ),
+
+                    mix(
+                        hash(i + vec2(0.0, 1.0)),
+                        hash(i + vec2(1.0, 1.0)),
+                        f.x
+                    ),
+
+                    f.y
+                );
+            }
+
+
+            void main() {
+
+                vec2 p = vPosition.xz;
+
+                float time = uTime * 0.3;
+
+                float n1 = noise(
+
+                    p * vec2(2.4, 8.0)
+
+                    + vec2(time, 0.0)
+                );
+
+                float n2 = noise(
+
+                    p * vec2(4.0, 19.0)
+
+                    - vec2(0.0, time)
+                );
+
+                float n3 = noise(
+
+                    p * vec2(8.0, 32.0)
+
+                    + time
+                );
+
+                float water =
+                    n1 * 0.45 +
+                    n2 * 0.35 +
+                    n3 * 0.20;
+
+                vec3 deepColor = vec3(
+                    0.004, 0.033, 0.065
+                );
+
+                vec3 lightColor = vec3(
+                    0.025, 0.135, 0.205
+                );
+
+                vec3 color = mix(
+
+                    deepColor,
+
+                    lightColor,
+
+                    water
+                );
+
+                float glints = pow(
+                    max(water, 0.0),
+                    7.0
+                );
+
+                color += vec3(
+                    0.20, 0.36, 0.46
+                ) * glints;
+
+                float shadow = 1.0 - smoothstep(
+
+                    0.2,
+
+                    1.1,
+
+                    length(
+                        p * vec2(0.29, 0.78)
+                    )
+                );
+
+                color *= 1.0 - shadow * 0.60;
+
+                // Foam around the boat.
+
+                float foamShape = length(
+
+                    p * vec2(0.32, 0.95)
+                );
+
+                float foam = 1.0 - smoothstep(
+
+                    0.01,
+
+                    0.12,
+
+                    abs(
+                        foamShape - 1.0
+                        + (n2 - 0.5) * 0.12
+                    )
+                );
+
+                color += vec3(
+
+                    0.16, 0.23, 0.26
+
+                ) * foam * n3 * 0.40;
+
+                // Fade ocean into UI background.
+
+                float distanceFromCenter = length(
+
+                    (vUv - 0.5) *
+                    vec2(2.0, 2.0)
+                );
+
+                float fade = 1.0 - smoothstep(
+
+                    0.27,
+
+                    0.88,
+
+                    distanceFromCenter
+                );
+
+                gl_FragColor = vec4(
+
+                    color,
+
+                    fade * uOpacity
+                );
+
+                #include <colorspace_fragment>
+            }
+        `
+        });
+
+        const ocean = new THREE.Mesh(
+
+            oceanGeometry,
+
+            oceanMaterial
+        );
+
+        scene.add(ocean);
+
+
+        function positionOcean() {
+
+            ocean.position.y = modelBottom + 0.19;
+        }
+
+
+        /* ==========================================
+           DEFAULT MODEL
+        ========================================== */
+
+        displayBoat(createFishingBoat());
+
+
+        /* ==========================================
+           EXTERNAL GLB LOADER
+        ========================================== */
+
+        const loader = new GLTFLoader();
+
+        let messageTimer;
+
+        function showMessage(text, duration = 0) {
+
+            clearTimeout(messageTimer);
+
+            message.textContent = text;
+
+            message.classList.remove("hidden");
+
+            if (duration > 0) {
+
+                messageTimer = setTimeout(() => {
+
+                    message.classList.add("hidden");
+
+                }, duration);
+            }
+        }
+
+
+        function loadBoatModel(url) {
+
+            showMessage("Loading 3D model...");
+
+            loader.load(
+
+                url,
+
+                gltf => {
+
+                    displayBoat(gltf.scene);
+
+                    resetView();
+
+                    message.classList.add("hidden");
+
+                    if (url.startsWith("blob:")) {
+
+                        URL.revokeObjectURL(url);
+                    }
+                },
+
+                progress => {
+
+                    if (progress.total > 0) {
+
+                        const percent = Math.round(
+
+                            progress.loaded /
+                            progress.total *
+                            100
+                        );
+
+                        showMessage(
+                            "Loading model... " + percent + "%"
+                        );
+                    }
+                },
+
+                error => {
+
+                    console.error(error);
+
+                    showMessage(
+                        "Unable to load the 3D model.",
+                        3000
+                    );
+
+                    if (url.startsWith("blob:")) {
+
+                        URL.revokeObjectURL(url);
+                    }
+                }
+            );
+        }
+
+
+        if (SETTINGS.modelPath) {
+
+            loadBoatModel(SETTINGS.modelPath);
+        }
+
+
+        /* ==========================================
+           DRAG AND DROP GLB FILE
+        ========================================== */
+
+        gameScreen.addEventListener("dragover", event => {
+
+            event.preventDefault();
+
+            gameScreen.classList.add("drag-over");
+        });
+
+
+        gameScreen.addEventListener("dragleave", event => {
+
+            if (!gameScreen.contains(event.relatedTarget)) {
+
+                gameScreen.classList.remove("drag-over");
+            }
+        });
+
+
+        gameScreen.addEventListener("drop", event => {
+
+            event.preventDefault();
+
+            gameScreen.classList.remove("drag-over");
+
+            const file = event.dataTransfer.files[0];
+
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith(".glb")) {
+
+                showMessage(
+                    "Please drop a .glb model file.",
+                    2500
+                );
+
+                return;
+            }
+
+            const url = URL.createObjectURL(file);
+
+            loadBoatModel(url);
+        });
+
+
+        /* ==========================================
+           MOUSE INTERACTION
+        ========================================== */
+
+        let dragging = false;
+
+        let pointerId = null;
+
+        let previousX = 0;
+        let previousY = 0;
+
+        let targetPitch = 0;
+        let targetYaw = 0;
+
+        let currentPitch = 0;
+        let currentYaw = 0;
+
+        let targetDistance = SETTINGS.defaultDistance;
+        let currentDistance = SETTINGS.defaultDistance;
+
+
+        container.addEventListener("pointerdown", event => {
+
+            if (event.button !== 0) return;
+
+            if (dragging) return;
+
+            dragging = true;
+
+            pointerId = event.pointerId;
+
+            previousX = event.clientX;
+            previousY = event.clientY;
+
+            container.setPointerCapture(pointerId);
+
+            container.classList.add("dragging");
+        });
+
+
+        container.addEventListener("pointermove", event => {
+
+            if (!dragging) return;
+
+            if (event.pointerId !== pointerId) return;
+
+            const deltaX = event.clientX - previousX;
+
+            const deltaY = event.clientY - previousY;
+
+            previousX = event.clientX;
+            previousY = event.clientY;
+
+            // Vertical mouse dragging controls pitch.
+
+            targetPitch += (
+
+                deltaY * SETTINGS.pitchSensitivity
+            );
+
+            targetPitch = THREE.MathUtils.clamp(
+
+                targetPitch,
+
+                THREE.MathUtils.degToRad(
+                    SETTINGS.minPitch
+                ),
+
+                THREE.MathUtils.degToRad(
+                    SETTINGS.maxPitch
+                )
+            );
+
+            // Horizontal mouse dragging controls yaw.
+
+            if (SETTINGS.allowYaw) {
+
+                targetYaw += (
+
+                    deltaX * SETTINGS.yawSensitivity
+                );
+            }
+        });
+
+
+        function endDragging(event) {
+
+            if (event.pointerId !== pointerId) return;
+
+            dragging = false;
+
+            pointerId = null;
+
+            container.classList.remove("dragging");
+        }
+
+        container.addEventListener(
+            "pointerup",
+            endDragging
+        );
+
+        container.addEventListener(
+            "pointercancel",
+            endDragging
+        );
+
+        container.addEventListener(
+            "lostpointercapture",
+            endDragging
+        );
+
+
+        /* ==========================================
+           MOUSE-WHEEL ZOOM
+        ========================================== */
+
+        container.addEventListener(
+
+            "wheel",
+
+            event => {
+
+                if (!SETTINGS.allowZoom) return;
+
+                event.preventDefault();
+
+                targetDistance += event.deltaY * 0.009;
+
+                targetDistance = THREE.MathUtils.clamp(
+
+                    targetDistance,
+
+                    SETTINGS.minDistance,
+
+                    SETTINGS.maxDistance
+                );
+            },
+
+            { passive: false }
+        );
+
+
+        /* ==========================================
+           RESET VIEW
+        ========================================== */
+
+        function resetView() {
+
+            targetPitch = 0;
+
+            targetYaw = 0;
+
+            targetDistance = SETTINGS.defaultDistance;
+        }
+
+        container.addEventListener(
+            "dblclick",
+            resetView
+        );
+
+
+        /* ==========================================
+           KEYBOARD CONTROLS
+        ========================================== */
+
+        container.addEventListener("keydown", event => {
+
+            const step = 0.12;
+
+            switch (event.key) {
+
+                case "ArrowUp":
+
+                    targetPitch -= step;
+
+                    break;
+
+                case "ArrowDown":
+
+                    targetPitch += step;
+
+                    break;
+
+                case "ArrowLeft":
+
+                    if (SETTINGS.allowYaw) {
+
+                        targetYaw -= step;
+                    }
+
+                    break;
+
+                case "ArrowRight":
+
+                    if (SETTINGS.allowYaw) {
+
+                        targetYaw += step;
+                    }
+
+                    break;
+
+                case "r":
+                case "R":
+
+                    resetView();
+
+                    break;
+
+                default:
+
+                    return;
+            }
+
+            event.preventDefault();
+
+            targetPitch = THREE.MathUtils.clamp(
+
+                targetPitch,
+
+                THREE.MathUtils.degToRad(
+                    SETTINGS.minPitch
+                ),
+
+                THREE.MathUtils.degToRad(
+                    SETTINGS.maxPitch
+                )
+            );
+        });
+
+
+        /* ==========================================
+           RESPONSIVE RESIZING
+        ========================================== */
+
+        const resizeObserver = new ResizeObserver(() => {
+
+            const width = container.clientWidth;
+
+            const height = container.clientHeight;
+
+            if (!width || !height) return;
+
+            camera.aspect = width / height;
+
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(width, height);
+        });
+
+        resizeObserver.observe(container);
+
+
+        /* ==========================================
+           ANIMATION LOOP
+        ========================================== */
+
+        const clock = new THREE.Clock();
+
+        let elapsedTime = 0;
+
+        const cameraDirection = new THREE.Vector3(
+
+            -0.47,
+
+            0.31,
+
+            1
+
+        ).normalize();
+
+
+        function animate() {
+
+            requestAnimationFrame(animate);
+
+            const delta = Math.min(
+                clock.getDelta(),
+                0.1
+            );
+
+            elapsedTime += delta;
+
+            // Frame-rate-independent interaction smoothing.
+
+            const smoothFactor = 1 - Math.pow(
+
+                1 - SETTINGS.smoothing,
+
+                delta * 60
+            );
+
+            currentPitch = THREE.MathUtils.lerp(
+
+                currentPitch,
+
+                targetPitch,
+
+                smoothFactor
+            );
+
+            currentYaw = THREE.MathUtils.lerp(
+
+                currentYaw,
+
+                targetYaw,
+
+                smoothFactor
+            );
+
+            currentDistance = THREE.MathUtils.lerp(
+
+                currentDistance,
+
+                targetDistance,
+
+                smoothFactor
+            );
+
+
+            /* --------------------------------------
+               PITCH AND YAW ROTATION
+            -------------------------------------- */
+
+            pitchPivot.quaternion.setFromAxisAngle(
+
+                pitchAxis,
+
+                currentPitch
+            );
+
+            yawPivot.rotation.y = currentYaw;
+
+
+            /* --------------------------------------
+               IDLE FLOATING ANIMATION
+            -------------------------------------- */
+
+            if (SETTINGS.enableFloating) {
+
+                floatingPivot.position.y =
+
+                    Math.sin(elapsedTime * 1.25) * 0.025;
+
+                floatingPivot.rotation.z =
+
+                    Math.sin(elapsedTime * 0.85) * 0.009;
+
+                floatingPivot.rotation.x =
+
+                    Math.cos(elapsedTime * 0.95) * 0.006;
+            }
+
+
+            /* --------------------------------------
+               CAMERA UPDATE
+            -------------------------------------- */
+
+            camera.position.copy(cameraDirection)
+
+                .multiplyScalar(currentDistance);
+
+            camera.lookAt(0, -0.15, 0);
+
+
+            /* --------------------------------------
+               WATER UPDATE
+            -------------------------------------- */
+
+            oceanMaterial.uniforms.uTime.value =
+                elapsedTime;
+
+            // Fade the ocean while inspecting steep angles.
+
+            const waterVisibility = THREE.MathUtils.clamp(
+
+                1 - Math.abs(currentPitch) * 1.4,
+
+                0.18,
+
+                1
+            );
+
+            oceanMaterial.uniforms.uOpacity.value =
+                waterVisibility * 0.95;
+
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+
+        /* ==========================================
+           PUBLIC API FOR GAME INTEGRATION
+        ========================================== */
+
+        window.boatViewer = {
+
+            loadModel: loadBoatModel,
+
+            reset: resetView,
+
+            setPitch(degrees) {
+
+                targetPitch = THREE.MathUtils.degToRad(
+
+                    THREE.MathUtils.clamp(
+
+                        degrees,
+
+                        SETTINGS.minPitch,
+
+                        SETTINGS.maxPitch
+                    )
+                );
+            },
+
+            setYaw(degrees) {
+
+                targetYaw = THREE.MathUtils.degToRad(
+                    degrees
+                );
+            },
+
+            setZoom(distance) {
+
+                targetDistance = THREE.MathUtils.clamp(
+
+                    distance,
+
+                    SETTINGS.minDistance,
+
+                    SETTINGS.maxDistance
+                );
+            },
+
+            settings: SETTINGS
+
+        };
+
+    </script>
+
+</body>
+
+</html>

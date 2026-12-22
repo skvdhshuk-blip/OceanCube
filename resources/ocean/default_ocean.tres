@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="OceanConfiguration" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ocean/ocean_configuration.gd" id="1_config"]
+[ext_resource type="Resource" path="res://resources/waves/default_waves.tres" id="2_waves"]
+[ext_resource type="Texture2D" path="res://resources/ocean/caustics_noise.tres" id="3_caustics"]
+
+[resource]
+script = ExtResource("1_config")
+surface_cells = 64
+extra_cull_margin = 0.3
+wave_settings = ExtResource("2_waves")
+shallow_color = Color(0.4706, 0.9373, 0.8824, 1)
+mid_color = Color(0.0863, 0.5529, 0.7216, 1)
+deep_color = Color(0.0627, 0.2314, 0.4, 1)
+absorption = Vector3(0.6, 0.24, 0.13)
+backdrop_color = Color(0.7216, 0.9490, 0.9490, 1)
+sky_color = Color(0.82, 0.98, 1, 1)
+waterline_color = Color(0.88, 1, 1, 1)
+sun_direction = Vector3(-0.35, -1, -0.25)
+ambient = 0.45
+caustic_texture = ExtResource("3_caustics")
+caustic_color = Color(1, 0.98, 0.85, 1)
+caustic_intensity = 1.2
+caustic_scale = 0.25

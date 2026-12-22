@@ -1,0 +1,228 @@
+class_name OceanRoot
+extends Node3D
+## Builds the ocean from an OceanConfiguration (PROJECT_DESIGN.md 7.2) and owns the
+## ocean-space shader state shared by everything underwater.
+##
+## Layers (02_WATER_RENDERING.md 2.21):
+##   - ShellSurface / ShellWalls : OPAQUE far boundary (back faces of the closed ocean mesh).
+##   - UnderwaterRoot props      : opaque objects shaded by underwater_object.gdshader.
+##   - WaterSurface / WaterWalls : near boundary, nearly transparent highlight layers.
+##
+## Topology is generated once here; waves are animated entirely in shaders.
+## Space: this node is the ocean-local origin. Everything below is ocean-local.
+## Scale of this node must stay 1 so optical distances survive the world->ocean conversion.
+
+const SURFACE_SHADER := preload("res://shaders/water/water_surface.gdshader")
+const WALL_SHADER := preload("res://shaders/water/water_wall.gdshader")
+const SHELL_SHADER := preload("res://shaders/water/water_shell.gdshader")
+const UNDERWATER_SHADER := preload("res://shaders/underwater/underwater_object.gdshader")
+const DEFAULT_CONFIGURATION := "res://resources/ocean/default_ocean.tres"
+
+## Shader debug views cycled with F4 (see ocean_globals.gdshaderinc for meanings).
+const DEBUG_MODES: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 10]
+const DEBUG_NAMES: Dictionary = {
+	0: "final", 1: "ocean position", 2: "normal", 3: "vertical depth", 4: "optical distance",
+	5: "transmission", 6: "caustics", 7: "wave height", 10: "boundary mask",
+}
+
+@export var configuration: OceanConfiguration
+
+@onready var _surface: MeshInstance3D = $WaterSurface
+@onready var _walls: MeshInstance3D = $WaterWalls
+@onready var _waves: WaveController = $WaveController
+
+var _shell_surface: MeshInstance3D
+var _shell_walls: MeshInstance3D
+## Every material that reads ocean_globals.gdshaderinc uniforms.
+var _ocean_materials: Array[ShaderMaterial] = []
+var _last_world_to_ocean := Transform3D()
+var _has_pushed_transform: bool = false
+var _debug_mode: int = 0
+## Current time-of-day lighting (DaylightSystem). Null = the configuration's static midday look.
+var _daylight: DaylightModel.State
+
+
+func _ready() -> void:
+	# After RotationController (priority 0) has moved DioramaPivot this frame.
+	process_priority = 50
+	if configuration == null:
+		configuration = load(DEFAULT_CONFIGURATION) as OceanConfiguration
+	_shell_surface = _get_or_create_instance("ShellSurface")
+	_shell_walls = _get_or_create_instance("ShellWalls")
+	rebuild()
+	for child: Node in get_children():
+		if child.has_method("build"):
+			child.call("build", self)
+
+
+func _process(_delta: float) -> void:
+	_push_world_to_ocean()
+
+
+func get_wave_controller() -> WaveController:
+	return _waves
+
+
+func get_debug_mode() -> int:
+	return _debug_mode
+
+
+func get_debug_mode_name() -> String:
+	return str(DEBUG_NAMES.get(_debug_mode, "unknown"))
+
+
+## Applies time-of-day lighting to every ocean material, including ones registered later.
+## Only uniforms change: no shader recompiles, no mesh work.
+func set_daylight(state: DaylightModel.State) -> void:
+	_daylight = state
+	for material: ShaderMaterial in _ocean_materials:
+		_apply_daylight(material)
+
+
+func get_daylight() -> DaylightModel.State:
+	return _daylight
+
+
+## Shader debug view (02_WATER_RENDERING.md 2.24). 0 = normal rendering.
+func set_debug_mode(mode: int) -> void:
+	_debug_mode = mode
+	for material: ShaderMaterial in _ocean_materials:
+		material.set_shader_parameter("debug_mode", _debug_mode)
+
+
+func cycle_debug_mode() -> void:
+	var index := DEBUG_MODES.find(_debug_mode)
+	set_debug_mode(DEBUG_MODES[(index + 1) % DEBUG_MODES.size()])
+
+
+## Gives [param material] the shared ocean uniforms (bounds, colors, light, caustics,
+## world->ocean transform). It keeps receiving updates while the diorama rotates.
+## With [param follow_waves] it also receives the wave arrays and clock.
+func register_ocean_material(material: ShaderMaterial, follow_waves: bool = false) -> void:
+	if not _ocean_materials.has(material):
+		_ocean_materials.append(material)
+	_apply_style(material)
+	material.set_shader_parameter("world_to_ocean", Projection(global_transform.affine_inverse()))
+	if follow_waves:
+		_waves.register_material(material)
+	else:
+		_waves.register_time_material(material)
+
+
+## Creates an opaque underwater material for a prop; props call this instead of building
+## their own ShaderMaterial so every prop gets the same optics.
+func make_underwater_material(albedo: Color) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = UNDERWATER_SHADER
+	material.set_shader_parameter("albedo", albedo)
+	register_ocean_material(material)
+	return material
+
+
+func get_registered_material_count() -> int:
+	return _ocean_materials.size()
+
+
+## Regenerates meshes and materials from [member configuration].
+func rebuild() -> void:
+	_ocean_materials.clear()
+	_has_pushed_transform = false
+
+	var cells := configuration.surface_cells
+	var size := OceanBounds.SIZE
+
+	var surface_mesh := OceanMeshBuilder.create_surface(size.x, size.z, OceanBounds.SURFACE_HEIGHT, cells)
+	var wall_mesh := OceanMeshBuilder.create_walls(
+		size.x, size.z, OceanBounds.SURFACE_HEIGHT, OceanBounds.FLOOR_HEIGHT, cells,
+	)
+	# The shell reuses the near-boundary meshes: same vertices, only the culling differs.
+	for instance: MeshInstance3D in [_surface, _shell_surface]:
+		instance.mesh = surface_mesh
+	for instance: MeshInstance3D in [_walls, _shell_walls]:
+		instance.mesh = wall_mesh
+	# The meshes are built in ocean space, so their nodes must sit exactly at the ocean origin. A stray
+	# editor drag once left WaterSurface offset and drew a second, shifted water surface.
+	for instance: MeshInstance3D in [_surface, _walls, _shell_surface, _shell_walls]:
+		instance.transform = Transform3D.IDENTITY
+	# Shader-displaced vertices leave the static mesh bounds; keep them from being culled.
+	for instance: MeshInstance3D in [_surface, _walls, _shell_surface, _shell_walls]:
+		instance.extra_cull_margin = configuration.extra_cull_margin
+
+	_surface.material_override = _make_material(SURFACE_SHADER)
+	_walls.material_override = _make_material(WALL_SHADER)
+	_shell_surface.material_override = _make_material(SHELL_SHADER)
+	_shell_surface.material_override.set_shader_parameter("is_surface", true)
+	_shell_walls.material_override = _make_material(SHELL_SHADER)
+	_shell_walls.material_override.set_shader_parameter("is_surface", false)
+
+	var surface_material: ShaderMaterial = _surface.material_override
+	surface_material.set_shader_parameter("sky_color", configuration.sky_color)
+	surface_material.set_shader_parameter("rim_color", configuration.waterline_color)
+	var wall_material: ShaderMaterial = _walls.material_override
+	wall_material.set_shader_parameter("edge_color", configuration.waterline_color)
+
+	_waves.set_wave_settings(configuration.wave_settings)
+	for material: ShaderMaterial in _ocean_materials:
+		_waves.register_material(material)
+	set_debug_mode(_debug_mode)
+
+
+func _get_or_create_instance(instance_name: String) -> MeshInstance3D:
+	var instance := get_node_or_null(instance_name) as MeshInstance3D
+	if instance == null:
+		instance = MeshInstance3D.new()
+		instance.name = instance_name
+		add_child(instance)
+	return instance
+
+
+func _make_material(shader: Shader) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	_ocean_materials.append(material)
+	_apply_style(material)
+	material.set_shader_parameter("world_to_ocean", Projection(global_transform.affine_inverse()))
+	return material
+
+
+func _apply_style(material: ShaderMaterial) -> void:
+	var bounds := OceanBounds.get_aabb()
+	material.set_shader_parameter("ocean_bounds_min", bounds.position)
+	material.set_shader_parameter("ocean_bounds_max", bounds.end)
+	material.set_shader_parameter("ocean_shallow_color", configuration.shallow_color)
+	material.set_shader_parameter("ocean_mid_color", configuration.mid_color)
+	material.set_shader_parameter("ocean_deep_color", configuration.deep_color)
+	material.set_shader_parameter("ocean_absorption", configuration.absorption)
+	material.set_shader_parameter("ocean_backdrop_color", configuration.backdrop_color)
+	material.set_shader_parameter("ocean_light_direction", configuration.sun_direction.normalized())
+	material.set_shader_parameter("ocean_ambient", configuration.ambient)
+	material.set_shader_parameter("ocean_caustic_color", configuration.caustic_color)
+	material.set_shader_parameter("ocean_caustic_intensity", configuration.caustic_intensity)
+	material.set_shader_parameter("ocean_caustic_scale", configuration.caustic_scale)
+	if configuration.caustic_texture != null:
+		material.set_shader_parameter("ocean_caustic_map", configuration.caustic_texture)
+	material.set_shader_parameter("debug_mode", _debug_mode)
+	_apply_daylight(material)
+
+
+## Overrides the static lighting uniforms with the time-of-day state. No-op until a state is set.
+func _apply_daylight(material: ShaderMaterial) -> void:
+	if _daylight == null:
+		return
+	material.set_shader_parameter("ocean_light_direction", _daylight.light_direction)
+	material.set_shader_parameter("ocean_ambient", _daylight.ambient)
+	material.set_shader_parameter("ocean_sun_energy", _daylight.sun_energy)
+	material.set_shader_parameter("ocean_daylight_tint", Vector3(_daylight.tint.r, _daylight.tint.g, _daylight.tint.b))
+	material.set_shader_parameter("ocean_caustic_intensity", configuration.caustic_intensity * _daylight.caustic_scale)
+
+
+## Keeps world_to_ocean current. Only touches the materials when the transform changed.
+func _push_world_to_ocean() -> void:
+	var current := global_transform
+	if _has_pushed_transform and current.is_equal_approx(_last_world_to_ocean):
+		return
+	_last_world_to_ocean = current
+	_has_pushed_transform = true
+	var matrix := Projection(current.affine_inverse())
+	for material: ShaderMaterial in _ocean_materials:
+		material.set_shader_parameter("world_to_ocean", matrix)

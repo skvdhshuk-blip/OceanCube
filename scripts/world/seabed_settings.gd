@@ -1,0 +1,17 @@
+class_name SeabedSettings
+extends Resource
+## The procedural reef world: one seed, one tileable height map, the props that stand on it.
+## The world repeats every [member period] ocean units in X and Z, so it is endless.
+
+@export var world_seed: int = 20260707
+## Edge length of one repeat of the world in ocean units (the cube is 4 units wide).
+@export_range(8.0, 64.0, 1.0) var period: float = 32.0
+## Texels per side of the height map (the same image is used by the GPU and the CPU).
+@export_range(64, 512, 64) var texture_size: int = 256
+## Seabed height range in ocean-local Y. The floor of the cube is at -2.0 and fish live above about -1.7.
+@export var height_low: float = -1.95
+@export var height_high: float = -1.2
+## Terrain feature size in ocean units (the wavelength of the biggest hills).
+@export_range(1.0, 16.0, 0.5) var feature_size: float = 5.0
+@export_range(1, 5, 1) var octaves: int = 3
+@export var props: Array[SeabedPropKind] = []

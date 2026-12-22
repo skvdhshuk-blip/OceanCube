@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WaveSettings" format=3 uid="uid://drnwd2vh5arxm"]
+
+[ext_resource type="Script" uid="uid://bf2yuamw2beh3" path="res://scripts/ocean/wave_settings.gd" id="1_settings"]
+[ext_resource type="Script" uid="uid://ce2wu7psf2pw7" path="res://scripts/ocean/wave_layer.gd" id="2_layer"]
+
+[sub_resource type="Resource" id="Resource_primary"]
+script = ExtResource("2_layer")
+direction = Vector2(1, 0.3)
+amplitude = 0.07
+wavelength = 2.8
+
+[sub_resource type="Resource" id="Resource_secondary"]
+script = ExtResource("2_layer")
+direction = Vector2(-0.4, 1)
+amplitude = 0.04
+wavelength = 1.6
+angular_speed = 1.5
+phase_offset = 1.2
+
+[sub_resource type="Resource" id="Resource_surface"]
+script = ExtResource("2_layer")
+direction = Vector2(0.7, -0.8)
+amplitude = 0.02
+wavelength = 0.9
+angular_speed = 1.9
+phase_offset = 2.1
+
+[resource]
+script = ExtResource("1_settings")
+layers = Array[ExtResource("2_layer")]([SubResource("Resource_primary"), SubResource("Resource_secondary"), SubResource("Resource_surface")])
