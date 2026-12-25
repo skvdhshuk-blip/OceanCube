@@ -32,6 +32,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/sea_chart_panel.tscn" id="30_chart_panel"]
 [ext_resource type="Script" path="res://scripts/ocean/daylight_system.gd" id="31_daylight"]
 [ext_resource type="Resource" path="res://resources/ocean/default_daylight.tres" id="32_daylight_settings"]
+[ext_resource type="Script" path="res://scripts/ui/water_tuning_panel.gd" id="40_tuning"]
 
 [sub_resource type="Environment" id="Environment_main"]
 ambient_light_source = 2
@@ -139,6 +140,15 @@ ui_scale = 0.85
 settings_section = "boat_panel"
 
 [node name="BoatPanel" parent="Interface/BoatPopup" instance=ExtResource("23_boat_panel")]
+
+[node name="TuningPopup" type="Window" parent="Interface"]
+visible = false
+script = ExtResource("26_popup")
+preferred_side = 1
+settings_section = "tuning_panel"
+
+[node name="WaterTuningPanel" type="PanelContainer" parent="Interface/TuningPopup"]
+script = ExtResource("40_tuning")
 
 [node name="ChartPopup" type="Window" parent="Interface"]
 visible = false

@@ -163,6 +163,22 @@ func _test_wave_math() -> void:
 	_check(is_equal_approx(normal.length(), 1.0) and normal.y > 0.9, "surface normal is unit length and mostly up")
 	_check(WaveSampler.evaluate(PackedVector4Array(), PackedFloat32Array(), 0, Vector2.ONE) == Vector3.ZERO, "no waves means a flat sea")
 
+	# Gerstner: the CPU height above a displaced vertex must be that vertex's height.
+	var chop := settings.pack_chop()
+	var chop_phases := settings.compute_phases(2.0)
+	var worst_height := 0.0
+	var worst_edge := 0.0
+	for x: int in 41:
+		for z: int in 41:
+			var rest := Vector2(x - 20, z - 20) * 0.1
+			var offset := WaveSampler.displacement(shape, chop_phases, count, rest, chop)
+			var moved := rest + Vector2(offset.x, offset.z)
+			worst_height = maxf(worst_height, absf(WaveSampler.height(shape, chop_phases, count, moved, chop) - offset.y))
+			worst_edge = maxf(worst_edge, maxf(absf(moved.x), absf(moved.y)) - 2.0)
+	_check(chop.x > 0.0, "the default sea is Gerstner")
+	_check(worst_height < 0.002, "Gerstner: CPU height matches the displaced surface (worst %f)" % worst_height)
+	_check(worst_edge < 0.000001, "Gerstner: no vertex leaves the cube footprint")
+
 
 func _test_surface_mesh() -> void:
 	print("\n[surface mesh]")

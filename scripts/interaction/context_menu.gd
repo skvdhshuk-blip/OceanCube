@@ -10,6 +10,7 @@ signal always_on_top_toggled(enabled: bool)
 signal low_power_toggled(enabled: bool)
 signal debug_overlay_toggled(enabled: bool)
 signal wireframe_toggled(enabled: bool)
+signal water_tuning_requested
 ## Day/night cycle on or off (off = the static midday look).
 signal daylight_toggled(enabled: bool)
 ## Time-of-day preview: an hour 0..24, or [constant CLOCK_HOUR] to follow the PC clock again.
@@ -29,6 +30,7 @@ enum ItemId {
 	DAYLIGHT,
 	TIME_OF_DAY,
 	QUIT,
+	WATER_TUNING,
 }
 
 ## Time-of-day submenu entries: label, hour (CLOCK_HOUR = PC clock). Ids are the submenu indices.
@@ -51,6 +53,7 @@ func _ready() -> void:
 	add_check_item("Low Power Mode", ItemId.LOW_POWER)
 	add_check_item("Debug Overlay (F3)", ItemId.DEBUG_OVERLAY)
 	add_check_item("Wireframe", ItemId.WIREFRAME)
+	add_item("Water Tuning (F6)", ItemId.WATER_TUNING)
 	add_separator()
 	add_check_item("Day/Night Cycle", ItemId.DAYLIGHT)
 	_time_menu = PopupMenu.new()
@@ -113,6 +116,8 @@ func _on_id_pressed(id: int) -> void:
 			wireframe_toggled.emit(not is_item_checked(get_item_index(id)))
 		ItemId.DAYLIGHT:
 			daylight_toggled.emit(not is_item_checked(get_item_index(id)))
+		ItemId.WATER_TUNING:
+			water_tuning_requested.emit()
 		ItemId.QUIT:
 			quit_requested.emit()
 

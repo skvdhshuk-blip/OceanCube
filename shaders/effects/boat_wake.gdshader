@@ -21,7 +21,7 @@ varying vec2 v_ocean_xz;
 void vertex() {
 	vec3 world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 ocean_position = ocean_point_from_world(world_position);
-	VERTEX.y += ocean_wave_height(ocean_position.xz) + lift;
+	VERTEX.y += ocean_wave_height_at(ocean_position.xz) + lift;
 	v_uv = UV;
 	v_ocean_xz = ocean_position.xz;
 }

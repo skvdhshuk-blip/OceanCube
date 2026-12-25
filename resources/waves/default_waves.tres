@@ -3,6 +3,46 @@
 [ext_resource type="Script" uid="uid://bf2yuamw2beh3" path="res://scripts/ocean/wave_settings.gd" id="1_settings"]
 [ext_resource type="Script" uid="uid://ce2wu7psf2pw7" path="res://scripts/ocean/wave_layer.gd" id="2_layer"]
 
+[ext_resource type="Script" path="res://scripts/ocean/fft/fft_ocean_settings.gd" id="3_fft"]
+[ext_resource type="Script" path="res://scripts/ocean/fft/fft_cascade.gd" id="4_cascade"]
+
+[sub_resource type="Resource" id="Resource_cascade_long"]
+script = ExtResource("4_cascade")
+tile_length = 88.0
+wind_speed = 10.0
+wind_direction = 20.0
+foam_amount = 8.0
+spectrum_seed = Vector2i(4211, -1873)
+
+[sub_resource type="Resource" id="Resource_cascade_mid"]
+script = ExtResource("4_cascade")
+tile_length = 57.0
+displacement_scale = 0.75
+wind_speed = 5.0
+wind_direction = 15.0
+spread = 0.4
+foam_amount = 0.0
+spectrum_seed = Vector2i(-733, 5519)
+
+[sub_resource type="Resource" id="Resource_cascade_ripple"]
+script = ExtResource("4_cascade")
+tile_length = 16.0
+displacement_scale = 0.0
+normal_scale = 0.25
+wind_speed = 20.0
+wind_direction = 20.0
+fetch_length = 550.0
+spread = 0.4
+whitecap = 0.25
+foam_amount = 3.0
+spectrum_seed = Vector2i(917, 2804)
+
+[sub_resource type="Resource" id="Resource_fft"]
+script = ExtResource("3_fft")
+height_scale = 0.65
+choppiness = 0.8
+cascades = Array[ExtResource("4_cascade")]([SubResource("Resource_cascade_long"), SubResource("Resource_cascade_mid"), SubResource("Resource_cascade_ripple")])
+
 [sub_resource type="Resource" id="Resource_primary"]
 script = ExtResource("2_layer")
 direction = Vector2(1, 0.3)
@@ -27,4 +67,6 @@ phase_offset = 2.1
 
 [resource]
 script = ExtResource("1_settings")
+choppiness = 1.5
+fft = SubResource("Resource_fft")
 layers = Array[ExtResource("2_layer")]([SubResource("Resource_primary"), SubResource("Resource_secondary"), SubResource("Resource_surface")])

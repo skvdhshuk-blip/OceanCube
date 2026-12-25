@@ -165,7 +165,25 @@ cannot be done otherwise (battery status, tray, global hotkey). Windows 10/11 fi
 - Keep `MAX_WAVES` (shader) equal to `WaveSettings.MAX_LAYERS` (a test enforces it).
 - Anything that follows the water must use ocean-local XZ and the phases from `WaveController`.
 - Total wave amplitude must stay below `OceanBounds.WAVE_MARGIN` (culling + passthrough headroom).
+- Waves are Gerstner (`WaveSettings.choppiness`); `evaluate_ocean_surface()` and `WaveSampler` mirror each other. Sideways motion
+  fades to zero at the walls. `evaluate_ocean()` is the plain heightfield; use `ocean_wave_height_at()` / `sample_height()` for the
+  height above a point, and `sample_height_approximate()` for cheap many-per-frame queries (fish).
+- Foam (Jacobian + wall lapping) and ripple normals are surface-fragment only (`surface_detail.gdshaderinc`); ripples are not
+  seen by the CPU. Noise scroll speeds must be multiples of 0.256 cells/s (seamless clock wrap).
 - Headless Godot draws nothing: shader compile/GPU output must be checked in a real window.
+
+## FFT Sea Rules (ported from GodotOceanWaves, MIT)
+
+- With `WaveSettings.fft` set and a GPU device present, `OceanFft` (scripts/ocean/fft/, shaders/compute/ocean_fft/) replaces the
+  Gerstner sum inside `evaluate_ocean_surface()`. Headless or `fft.enabled = false` uses the Gerstner layers, so headless tests
+  do NOT exercise the FFT: run `tests/ocean/inspect_ocean_gpu.tscn`.
+- The CPU (`FftHeightField`) samples an asynchronous readback of the displacement maps (a few frames old, never a blocking
+  readback). It mirrors the shader's FFT branch; change both together.
+- Heights are soft-limited to `OceanBounds.WAVE_MARGIN`; sideways motion fades to zero at the walls.
+- `OceanFft.MAP_SIZE` must equal `MAX_MAP_SIZE` in fft_compute.glsl. D3D12 needs exact push constant sizes.
+- Wave frequencies are snapped so the sea loops at the 1000 s clock wrap. Tune in `default_waves.tres`, never in shaders.
+- The simulation runs at `updates_per_second`, or `low_power_updates_per_second` in LOW_POWER (wired in `main.gd`).
+- Keep `shaders/compute/ocean_fft/LICENSE` with the ported code.
 
 ## Desktop Rules (learned in Phase 1)
 

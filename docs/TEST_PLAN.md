@@ -336,3 +336,12 @@ Phase 1 is **not complete** until these are checked by a person, ideally on an
 12. Wireframe view is for debug builds only (needs `set_debug_generate_wireframes`).
 13. Folders for later phases (`assets/`, `shaders/`, `resources/`, …) are intentionally not
     created yet; the git repository is not initialised.
+
+## FFT sea (ported from GodotOceanWaves)
+
+Supersedes the "no foam" limitation above. Run `tests/ocean/inspect_ocean_gpu.tscn` in a real window: it compares the CPU
+height copy with the shader and renders the views. By eye: crests move without popping at the walls, the boat sits on the
+water, foam appears and fades. Set `fft.enabled = false` in `resources/waves/default_waves.tres` to compare with Gerstner.
+
+Limitations: the boat's heights trail the picture by a few frames; the whole spectrum simulation runs even while the
+diorama is idle; sea spray, sky reflection map and fog from the reference are not ported; GPU cost is not profiled.

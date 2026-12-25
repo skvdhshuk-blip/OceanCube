@@ -24,17 +24,14 @@ varying vec3 v_inward_normal;   // pointing into the water volume
 varying float v_height;
 
 void vertex() {
-	float height;
-	vec2 gradient;
-	evaluate_ocean(VERTEX.xz, height, gradient);
+	vec3 offset;
+	vec3 wave_normal;
+	float jacobian;
+	evaluate_ocean_surface(VERTEX.xz, offset, wave_normal, jacobian);
 
-	vec3 normal = NORMAL;
-	if (is_surface) {
-		normal = normalize(vec3(-gradient.x, 1.0, -gradient.y));
-	}
-
-	v_height = height * COLOR.r;
-	VERTEX.y += v_height;
+	vec3 normal = is_surface ? wave_normal : NORMAL;
+	v_height = offset.y * COLOR.r;
+	VERTEX += offset * COLOR.r;
 	v_ocean_position = VERTEX; // mesh space of the ocean meshes IS ocean space
 	v_inward_normal = -normal;
 }

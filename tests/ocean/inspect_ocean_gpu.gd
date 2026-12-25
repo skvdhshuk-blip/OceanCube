@@ -54,6 +54,8 @@ func _check_gpu_cpu_parity() -> void:
 	var phases := settings.compute_phases(PROBE_TIME)
 	var count := settings.get_layer_count()
 
+	var chop := settings.pack_chop()
+
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(PROBE_SIZE, PROBE_SIZE)
 	viewport.transparent_bg = false
@@ -65,13 +67,14 @@ func _check_gpu_cpu_parity() -> void:
 	material.set_shader_parameter("wave_count", count)
 	material.set_shader_parameter("wave_shape", shape)
 	material.set_shader_parameter("wave_phase", phases)
+	material.set_shader_parameter("wave_chop", chop)
 	var rect := ColorRect.new()
 	rect.size = Vector2(PROBE_SIZE, PROBE_SIZE)
 	rect.material = material
 	viewport.add_child(rect)
 
-	var names := ["height", "d/dx", "d/dz"]
-	for mode: int in 3:
+	var names := ["height", "d/dx", "d/dz", "offset x", "offset z", "height at"]
+	for mode: int in 6:
 		material.set_shader_parameter("mode", mode)
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await get_tree().process_frame
@@ -86,13 +89,68 @@ func _check_gpu_cpu_parity() -> void:
 				var gpu_value := (pixel.r * 255.0 + pixel.g) / 255.0 - 0.5
 				var point := Vector2(-2.0 + (float(x) + 0.5) / PROBE_SIZE * 4.0, -2.0 + (float(y) + 0.5) / PROBE_SIZE * 4.0)
 				var cpu_sample := WaveSampler.evaluate(shape, phases, count, point)
-				var cpu_value := cpu_sample[mode]
+				var offset := WaveSampler.displacement(shape, phases, count, point, chop)
+				var cpu_value: float
+				if mode < 3:
+					cpu_value = cpu_sample[mode]
+				elif mode < 5:
+					cpu_value = offset.x if mode == 3 else offset.z
+				else:
+					cpu_value = WaveSampler.height(shape, phases, count, point, chop)
 				worst = maxf(worst, absf(gpu_value - cpu_value))
 				largest = maxf(largest, absf(cpu_value))
 		print("  info  %-6s worst |GPU - CPU| = %s (largest value %s)" % [names[mode], String.num(worst, 7), String.num(largest, 4)])
 		_check(largest > 0.05, "%s probe produced a real signal" % names[mode])
 		_check(worst < 0.00005, "%s: GPU matches the CPU sampler (tolerance 5e-5, 16-bit encoding)" % names[mode])
+	await _check_fft_parity(settings, viewport, material)
 	viewport.queue_free()
+
+
+## The boat floats on a CPU copy of the FFT maps: it must match what the shader draws.
+func _check_fft_parity(settings: WaveSettings, viewport: SubViewport, material: ShaderMaterial) -> void:
+	print("--- GPU vs CPU FFT parity ---")
+	var waves := WaveController.new()
+	add_child(waves)
+	waves.set_process(false)
+	waves.set_wave_settings(settings)
+	_check(waves.is_fft_active(), "the FFT sea runs on this renderer")
+	if not waves.is_fft_active():
+		waves.queue_free()
+		return
+	waves.register_material(material)
+	for _i: int in 10: # Let the asynchronous readback arrive; the clock is stopped.
+		await get_tree().process_frame
+
+	var field := waves.get_fft().height_field
+	var names := {3: "offset x", 4: "offset z", 5: "height at"}
+	for mode: int in names:
+		material.set_shader_parameter("mode", mode)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var image := viewport.get_texture().get_image()
+		var worst := 0.0
+		var largest := 0.0
+		var total := 0.0
+		for y: int in PROBE_SIZE:
+			for x: int in PROBE_SIZE:
+				var pixel := image.get_pixel(x, y)
+				var gpu_value := (pixel.r * 255.0 + pixel.g) / 255.0 - 0.5
+				var point := Vector2(-2.0 + (float(x) + 0.5) / PROBE_SIZE * 4.0, -2.0 + (float(y) + 0.5) / PROBE_SIZE * 4.0)
+				var offset := field.displacement(point)
+				var cpu_value := offset.x if mode == 3 else offset.z
+				if mode == 5:
+					cpu_value = field.height_at(point)
+				var error := absf(gpu_value - cpu_value)
+				worst = maxf(worst, error)
+				total += error
+				largest = maxf(largest, absf(cpu_value))
+		var mean := total / float(PROBE_SIZE * PROBE_SIZE)
+		print("  info  %-9s |GPU - CPU| worst %s mean %s (largest value %s)" % [names[mode], String.num(worst, 6), String.num(mean, 6), String.num(largest, 4)])
+		_check(largest > 0.02, "FFT %s probe produced a real signal" % names[mode])
+		_check(mean < 0.002, "FFT %s: CPU copy follows the GPU (mean error below 0.002 units)" % names[mode])
+	waves.queue_free()
 
 
 func _render_views(output_dir: String) -> void:

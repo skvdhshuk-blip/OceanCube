@@ -41,7 +41,7 @@ uniform float ocean_caustic_time = 0.0;
 uniform sampler2D ocean_caustic_map : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 // 0 final, 1 ocean position, 2 normal, 3 vertical depth, 4 optical distance,
-// 5 transmission, 6 caustics, 7 wave height, 10 boundary mask
+// 5 transmission, 6 caustics, 7 wave height, 8 foam, 10 boundary mask
 uniform int debug_mode : hint_range(0, 10) = 0;
 
 #endif

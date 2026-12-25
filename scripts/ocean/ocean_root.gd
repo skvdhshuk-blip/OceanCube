@@ -19,10 +19,10 @@ const UNDERWATER_SHADER := preload("res://shaders/underwater/underwater_object.g
 const DEFAULT_CONFIGURATION := "res://resources/ocean/default_ocean.tres"
 
 ## Shader debug views cycled with F4 (see ocean_globals.gdshaderinc for meanings).
-const DEBUG_MODES: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 10]
+const DEBUG_MODES: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
 const DEBUG_NAMES: Dictionary = {
 	0: "final", 1: "ocean position", 2: "normal", 3: "vertical depth", 4: "optical distance",
-	5: "transmission", 6: "caustics", 7: "wave height", 10: "boundary mask",
+	5: "transmission", 6: "caustics", 7: "wave height", 8: "foam", 10: "boundary mask",
 }
 
 @export var configuration: OceanConfiguration
@@ -81,6 +81,19 @@ func set_daylight(state: DaylightModel.State) -> void:
 
 func get_daylight() -> DaylightModel.State:
 	return _daylight
+
+
+## A uniform of the near water surface (tuning panel); falls back to the shader's default.
+func get_surface_parameter(parameter: String) -> Variant:
+	var material := _surface.material_override as ShaderMaterial
+	var value: Variant = material.get_shader_parameter(parameter)
+	if value == null:
+		value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), parameter)
+	return value
+
+
+func set_surface_parameter(parameter: String, value: Variant) -> void:
+	(_surface.material_override as ShaderMaterial).set_shader_parameter(parameter, value)
 
 
 ## Shader debug view (02_WATER_RENDERING.md 2.24). 0 = normal rendering.
@@ -158,6 +171,8 @@ func rebuild() -> void:
 	var surface_material: ShaderMaterial = _surface.material_override
 	surface_material.set_shader_parameter("sky_color", configuration.sky_color)
 	surface_material.set_shader_parameter("rim_color", configuration.waterline_color)
+	for parameter: String in ["sky_zenith_color", "ripple_strength", "foam_color", "foam_amount"]:
+		surface_material.set_shader_parameter(parameter, configuration.get(parameter))
 	var wall_material: ShaderMaterial = _walls.material_override
 	wall_material.set_shader_parameter("edge_color", configuration.waterline_color)
 

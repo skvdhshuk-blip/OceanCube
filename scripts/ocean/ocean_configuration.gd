@@ -30,6 +30,13 @@ extends Resource
 ## Tint blended in at grazing angles on the surface (Fresnel).
 @export var sky_color := Color("d1faff")
 @export var waterline_color := Color("e0ffff")
+## Color of the reflected sky overhead (sky_color is its horizon).
+@export var sky_zenith_color := Color("73b3f2")
+## Slope of the fine ripples that break up the glint. 0 = smooth.
+@export_range(0.0, 0.4, 0.005) var ripple_strength: float = 0.15
+@export var foam_color := Color("f5ffff")
+## Opacity of crest and wall foam. 0 = no foam.
+@export_range(0.0, 1.0, 0.01) var foam_amount: float = 0.85
 
 @export_group("Lighting")
 ## Direction the sunlight travels, in OCEAN-LOCAL space (rotates with the diorama).

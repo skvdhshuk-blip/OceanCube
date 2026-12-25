@@ -20,6 +20,7 @@ signal double_clicked(screen_position: Vector2)
 signal context_menu_requested(position: Vector2)
 signal debug_toggle_requested
 signal shader_debug_cycle_requested
+signal water_tuning_requested
 ## F5 = +1 hour, Shift+F5 = -1 hour of the time-of-day preview (repeats while held).
 signal time_step_requested(hours: float)
 signal state_changed(new_state: State)
@@ -97,6 +98,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_toggle_requested.emit()
 		elif key_event.pressed and not key_event.echo and key_event.keycode == KEY_F4:
 			shader_debug_cycle_requested.emit()
+		elif key_event.pressed and not key_event.echo and key_event.keycode == KEY_F6:
+			water_tuning_requested.emit()
 		elif key_event.pressed and key_event.keycode == KEY_F5:
 			time_step_requested.emit(-1.0 if key_event.shift_pressed else 1.0)
 

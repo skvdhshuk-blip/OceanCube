@@ -37,6 +37,7 @@ Always test as a separate game window, not inside the editor's embedded viewport
 | Menu (reset, always on top, low power, debug overlay, wireframe, quit) | Right click |
 | Select a fish (shown in the F3 overlay, highlighted in the water); click empty space to deselect | Left click |
 | Debug overlay + passthrough polygon | F3 |
+| Water tuning panel: FFT, foam, surface light, debug views (also in the right-click menu) | F6 |
 | Cycle shader debug view (position, normal, depth, optical distance, transmission, caustics, wave height, boundary mask) | F4 |
 
 Settings persist in `user://settings.cfg` (`%APPDATA%\Godot\app_userdata\Ocean Cube\`).

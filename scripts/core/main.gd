@@ -30,6 +30,8 @@ extends Node
 @onready var _boat_panel: BoatPanel = $Interface/BoatPopup/BoatPanel
 @onready var _chart_popup: AnchoredPopupWindow = $Interface/ChartPopup
 @onready var _chart_panel: SeaChartPanel = $Interface/ChartPopup/SeaChartPanel
+@onready var _tuning_popup: AnchoredPopupWindow = $Interface/TuningPopup
+@onready var _tuning_panel: WaterTuningPanel = $Interface/TuningPopup/WaterTuningPanel
 @onready var _debug_overlay: DebugOverlay = $Interface/DebugOverlay
 
 
@@ -65,7 +67,10 @@ func _ready() -> void:
 	_chart_panel.setup(_seabed, _travel, _boat.settings, _chart_popup)
 	_boat_panel.chart_requested.connect(_chart_panel.open_panel)
 	_boat_popup.closed.connect(_chart_panel.close_panel)
+	_tuning_popup.setup(get_window(), _mouse_region.get_silhouette_bounds)
+	_tuning_panel.setup(_ocean_root, _tuning_popup)
 	_interaction.setup(_rotation, _window_controller, _window_drag, _camera)
+	_performance.mode_changed.connect(_on_performance_mode_changed)
 	_performance.setup(get_window())
 	_debug_overlay.setup(_performance, _mouse_region, _interaction, _rotation, _window_controller, _camera, _ocean_root, _fish, _daylight)
 
@@ -75,6 +80,8 @@ func _ready() -> void:
 	_interaction.double_clicked.connect(_on_double_clicked)
 	_interaction.shader_debug_cycle_requested.connect(_ocean_root.cycle_debug_mode)
 	_interaction.time_step_requested.connect(_on_time_step_requested)
+	_interaction.water_tuning_requested.connect(_tuning_panel.toggle)
+	_context_menu.water_tuning_requested.connect(_tuning_panel.toggle)
 	_context_menu.popup_hide.connect(_on_context_menu_hidden)
 	_context_menu.reset_rotation_requested.connect(_rotation.reset_rotation)
 	_context_menu.boat_panel_requested.connect(_boat_panel.open_panel)
@@ -88,6 +95,10 @@ func _ready() -> void:
 
 	_debug_overlay.set_overlay_visible(SettingsManager.get_value("debug", "overlay_visible", false))
 	_mouse_region.rebuild_polygon()
+
+
+func _on_performance_mode_changed(mode: PerformanceController.PerformanceMode) -> void:
+	_ocean_root.get_wave_controller().set_low_power(mode == PerformanceController.PerformanceMode.LOW_POWER)
 
 
 ## The chart widget stays beside the cube AND the boat panel: it is anchored to both together.

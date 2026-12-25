@@ -26,9 +26,12 @@ void vertex() {
 	v_normal = NORMAL;
 	v_mask = COLOR.r;
 
-	float height = ocean_wave_height(VERTEX.xz);
-	v_height = height * COLOR.r;
-	VERTEX.y += v_height;
+	vec3 offset;
+	vec3 normal;
+	float jacobian;
+	evaluate_ocean_surface(VERTEX.xz, offset, normal, jacobian);
+	v_height = offset.y * COLOR.r;
+	VERTEX += offset * COLOR.r;
 }
 
 void fragment() {

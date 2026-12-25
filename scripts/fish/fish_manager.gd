@@ -29,7 +29,7 @@ func setup(ocean: OceanRoot, environment: SeaEnvironment) -> void:
 	process_priority = 20
 
 	var surface_height := func(point: Vector2) -> float:
-		return OceanBounds.SURFACE_HEIGHT + _waves.sample_height(point)
+		return OceanBounds.SURFACE_HEIGHT + _waves.sample_height_approximate(point)
 	_simulation = FishSimulation.new()
 	_simulation.setup(
 		species, environment.get_terrain_height, surface_height,
