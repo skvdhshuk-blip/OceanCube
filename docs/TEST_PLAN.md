@@ -388,28 +388,11 @@ the imported dimensions and buoyancy. Check clipping and the panel with
 `godot --path . res://tests/ocean/inspect_boat.tscn` and
 `godot --path . res://tests/game/inspect_boat_panel.tscn`.
 
-### Moonlit water
+### Night and boat lantern
 
-[Midnight comparison](moonlight_comparison.png) uses 32 and 65 degree tilt and
-wave time 15 s. The painting is a visual reference only. No painting texture
-is used. Under Moonlight in the default OceanConfiguration, set Moonlight Mix
-to zero to restore the previous night palette. Moonlight Width controls both
-the surface opening and the shafts. Shaft Strength affects only the water below.
-Restart after resource edits.
-
-Run `godot --headless --path . res://tests/ocean/test_daylight.tscn`.
-In the running cube choose Time of Day > Midnight, rotate the cube and check
-that ivory streaks follow the waves and shafts fade toward the floor. Compare
-Noon, then restore the PC clock. The shafts sample the existing noise map twice
-at one representative point along the visible water segment. They approximate
-scattering and do not cast shadows from the boat or fish.
-
-### Night weather and boat lantern
-
-[Moonlit and Overcast](lantern.png) use the same midnight preview. Enable
-Day/Night Cycle and choose Time of Day > Midnight. Switch Weather between
-Moonlit and Overcast. Only Moonlit shows the gold reflection and shafts.
-The weather choice persists under `weather/moonlit` and does not pin the clock.
+Enable Day/Night Cycle and choose Time of Day > Midnight. The water is dark with
+no moon reflection or shafts. Night Mix in the default OceanConfiguration sets the
+strength of the night palette (zero restores the standard day/night palette).
 Return to PC Clock after checking Noon extinguishes the lantern.
 
 The cabin lantern is the sole direct light at full night. Ambient fill keeps
@@ -432,7 +415,7 @@ The reference is Ang et al., [The Technical Art of Sea of Thieves,
 section 1.1](https://doi.org/10.1145/3214745.3214820). This adaptation uses
 existing displacement, FFT foam history and procedural noise. An ellipse
 follows the centered boat. There is no depth buffer intersection pass,
-additional foam feedback buffer or Snell window. Full moonlight bypasses
+additional foam feedback buffer or Snell window. Full night bypasses
 the new surface treatment. Check at Noon, Dusk and Midnight, then return to
 PC Clock. Run the GPU and optical tests listed above.
 
@@ -442,6 +425,6 @@ PC Clock. Run the GPU and optical tests listed above.
 both sides. At Noon, use F6 to toggle Painted Sea and vary Painted color
 strength. Check the walls, shell, fish haze and seabed together. The shallow
 turquoise should transition to blue at depth. The upper walls reuse the
-caustic map. At Midnight with full moonlight the original night palette takes
+caustic map. At Midnight the original night palette takes
 over. No new settings are required. Run the Phase 3 and water optics checks
 above for material synchronization and transparency.

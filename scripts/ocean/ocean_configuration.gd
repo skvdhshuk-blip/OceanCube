@@ -57,13 +57,9 @@ extends Resource
 ## Opacity of crest and wall foam. 0 = no foam.
 @export_range(0.0, 1.0, 0.01) var foam_amount: float = 0.65
 
-@export_group("Moonlight")
+@export_group("Night")
 ## Night-only blend. Zero restores the standard day/night palette.
-@export_range(0.0, 1.0, 0.01) var moonlight_mix: float = 1.0
-@export var moonlight_color := Color("ffe3a1")
-@export_range(0.0, 2.0, 0.01) var shaft_strength: float = 0.85
-## Half-width of the moonlit opening in ocean units.
-@export_range(0.2, 2.0, 0.05) var moonlight_width: float = 1.15
+@export_range(0.0, 1.0, 0.01) var night_mix: float = 1.0
 
 @export_group("Lighting")
 ## Direction the sunlight travels, in OCEAN-LOCAL space (rotates with the diorama).

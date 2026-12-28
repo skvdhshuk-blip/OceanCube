@@ -58,7 +58,7 @@ void fragment() {
 	vec3 transmission = water_transmission(ocean_absorption, optical_distance);
 	vec3 color = backdrop * transmission + ocean_water_color(depth) * (vec3(1.0) - transmission);
 
-	color = moonlit_water(color, p, view_dir, optical_distance);
+	color = night_water(color);
 
 	if (debug_mode == 7) {
 		color = vec3(clamp(v_height * 3.0 + 0.5, 0.0, 1.0));

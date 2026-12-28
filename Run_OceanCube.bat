@@ -17,10 +17,20 @@ if errorlevel 1 (
 )
 set "PROJECT=%~dp0."
 
-rem The .godot cache is git-ignored; rebuild it on a fresh checkout so the
-rem class_name globals exist before the first run.
-if not exist "%PROJECT%\.godot\global_script_class_cache.cfg" (
-    echo First run: importing project...
+rem The .godot cache is git-ignored, so a fresh checkout has none and a git pull
+rem can add assets that were never imported here. Import when the class cache is
+rem missing or when any converted file named in a *.import file does not exist.
+set "NEED_IMPORT="
+if not exist "%PROJECT%\.godot\global_script_class_cache.cfg" set "NEED_IMPORT=1"
+pushd "%PROJECT%"
+for /f "tokens=2 delims==" %%P in ('findstr /s /r /b "path[.a-z0-9]*=" *.import') do (
+    set "IMPORTED=%%~P"
+    set "IMPORTED=!IMPORTED:res://=!"
+    if not exist "!IMPORTED:/=\!" set "NEED_IMPORT=1"
+)
+popd
+if defined NEED_IMPORT (
+    echo Importing project assets...
     "%GODOT_CON%" --headless --path "%PROJECT%" --import
 )
 

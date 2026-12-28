@@ -138,7 +138,7 @@ void fragment() {
 	float paint = 0.0;
 	vec3 original_tint = water_tint;
 	float original_foam = foam;
-	if (painted_sea && moonlight_mix < 1.0) {
+	if (painted_sea && night_mix < 1.0) {
 		vec2 shift = v_ocean_position.xz - v_rest_xz;
 		float chop = smoothstep(0.004, 0.085, length(shift));
 		float peak_mask = smoothstep(0.12, 0.88, crest * 0.73 + chop * 0.35 + crest_foam * 0.38);
@@ -174,7 +174,7 @@ void fragment() {
 	} else {
 		glint = pow(n_dot_h, glint_shininess) * glint_strength;
 	}
-	if (painted_sea && moonlight_mix < 1.0) {
+	if (painted_sea && night_mix < 1.0) {
 		// Nearest point on a finite sun disk to the reflected ray. Widen toward sunset.
 		vec3 to_ray = reflected * max(dot(sun, reflected), 0.0) - sun;
 		float radius = mix(0.24, 0.055, clamp(sun.y, 0.0, 1.0));
@@ -193,21 +193,17 @@ void fragment() {
 	alpha = mix(alpha, 0.9, rim);
 	alpha = mix(alpha, 1.0, foam);
 
-	if (moonlight_mix > 0.0) {
-		// Reuse wave compression and the moving foam noise to break the moon path into strokes.
-		float pool = moon_opening(v_ocean_position.xz);
-		float facets = dot(normal.xz, vec2(0.54, 0.84));
-		float gleam = smoothstep(0.08, 0.43, facets + (fine - 0.5) * 0.32);
+	if (night_mix > 0.0) {
+		// Reuse wave compression and the moving foam noise for the night foam.
 		float thread = smoothstep(0.58, 0.86, lace * 0.44 + fine * 0.30 + crest * 0.38);
 		float froth = clamp(original_foam + foam_amount * thread * (0.22 + crest_foam), 0.0, 1.0);
 		vec3 night = original_tint * ocean_daylight_tint * vec3(0.12, 0.19, 0.07);
-		night += vec3(0.008, 0.066, 0.044) * crest * (0.3 + pool);
-		night += moonlight_color * pool * (0.055 + 0.86 * gleam + 0.04 * coarse);
-		vec3 ivory = mix(vec3(0.09, 0.17, 0.15), moonlight_color, 0.15 + 0.8 * pool);
-		night = mix(night, ivory, max(froth, rim * 0.32));
-		color = mix(color, night, moonlight_mix);
-		float coverage = 0.56 + 0.23 * fresnel + 0.20 * pool * gleam;
-		alpha = mix(alpha, mix(coverage, 0.97, max(froth, rim)), moonlight_mix);
+		night += vec3(0.008, 0.066, 0.044) * crest * 0.3;
+		const vec3 night_foam = vec3(0.2265, 0.2597, 0.1809);
+		night = mix(night, night_foam, max(froth, rim * 0.32));
+		color = mix(color, night, night_mix);
+		float coverage = 0.56 + 0.23 * fresnel;
+		alpha = mix(alpha, mix(coverage, 0.97, max(froth, rim)), night_mix);
 	}
 
 	if (lamp_energy > 0.0) {

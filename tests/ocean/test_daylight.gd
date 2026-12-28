@@ -112,22 +112,16 @@ func _test_scene() -> void:
 	var props_material := ocean.make_underwater_material(Color.WHITE)
 	_check(is_equal_approx(props_material.get_shader_parameter("ocean_ambient"), night_state.ambient), "a material registered later gets the current state")
 
-	_check(is_equal_approx(surface.get_shader_parameter("moonlight_mix"), ocean.configuration.moonlight_mix), "midnight activates the moon path")
-	_check(is_equal_approx(props_material.get_shader_parameter("moonlight_mix"), ocean.configuration.moonlight_mix), "late underwater materials share the night lighting")
+	_check(is_equal_approx(surface.get_shader_parameter("night_mix"), ocean.configuration.night_mix), "midnight activates the night palette")
+	_check(is_equal_approx(props_material.get_shader_parameter("night_mix"), ocean.configuration.night_mix), "late underwater materials share the night lighting")
 	var key_light := main.get_node("World/ExternalLighting/KeyLight") as DirectionalLight3D
 	var night_energy := key_light.light_energy
 	var boat := ocean.get_node("Boat") as Boat
 	var lamp := boat.get_hull().get_node("Lantern/Light") as OmniLight3D
 	_check(lamp.visible and lamp.light_energy > 0.0 and is_zero_approx(night_energy), "only the lantern supplies direct light at midnight")
 	_check((surface.get_shader_parameter("lamp_position") as Vector3).is_equal_approx(ocean.to_local(lamp.global_position)), "water reflection follows the lantern in ocean space")
-	var was_moonlit := night_state.moonlit
-	daylight.set_moonlit(false)
-	_check(not surface.get_shader_parameter("moon_visible") and lamp.visible, "overcast hides the moon and keeps the lamp")
-	daylight.set_moonlit(true)
-	_check(surface.get_shader_parameter("moon_visible") and props_material.get_shader_parameter("moon_visible"), "moonlit restores the surface and underwater shafts")
-	daylight.set_moonlit(was_moonlit)
 	daylight.set_hour_override(12.5)
-	_check(is_zero_approx(surface.get_shader_parameter("moonlight_mix")) and is_zero_approx(props_material.get_shader_parameter("moonlight_mix")), "noon clears the moon path and shafts")
+	_check(is_zero_approx(surface.get_shader_parameter("night_mix")) and is_zero_approx(props_material.get_shader_parameter("night_mix")), "noon clears the night palette")
 	_check(not lamp.visible and is_zero_approx(surface.get_shader_parameter("lamp_energy")), "noon extinguishes the lantern and reflection")
 	_check(key_light.light_energy > night_energy, "the external key light is brighter at noon than at night")
 	daylight.set_hour_override(-1.0)
@@ -145,12 +139,6 @@ func _test_scene() -> void:
 	daylight.set_hour_override(-1.0)
 
 	var menu := main.get_node("Interface/ContextMenu") as ContextMenu
-	var weather := menu.get_node("WeatherMenu") as PopupMenu
-	menu.set_weather(true)
-	_check(weather.is_item_checked(0) and not weather.is_item_checked(1), "Weather shows Moonlit")
-	menu.set_weather(false)
-	_check(not weather.is_item_checked(0) and weather.is_item_checked(1), "Weather shows Overcast")
-	menu.set_weather(was_moonlit)
 	var time_menu := menu.get_node("TimeOfDayMenu") as PopupMenu
 	_check(time_menu.item_count == ContextMenu.TIME_PRESETS.size(), "Time of Day submenu has every preset")
 	menu.set_daylight_states(true, ContextMenu.CLOCK_HOUR)
