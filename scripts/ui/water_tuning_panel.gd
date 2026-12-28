@@ -97,6 +97,12 @@ func _build() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 
+	_header("Water style")
+	_toggle("painted_sea", "Painted Sea (off = original)",
+		func() -> bool: return bool(_ocean.get_surface_parameter("painted_sea")),
+		func(on: bool) -> void: _ocean.set_surface_parameter("painted_sea", on))
+	_surface_slider("painted_churn", "Whitecaps (calm to storm)", 0.0, 1.0)
+	_surface_slider("painted_density", "Painted color strength", 0.0, 1.0)
 	_build_debug_views()
 	var settings := _waves.get_settings()
 	var fft := settings.fft
@@ -141,7 +147,7 @@ func _build() -> void:
 	_surface_slider("scatter_strength", "Crest glow (FFT)", 0.0, 2.0)
 	_surface_color("scatter_color", "Crest glow color (FFT)")
 	_surface_slider("base_reflection", "Reflection head-on", 0.0, 0.3)
-	_surface_slider("fresnel_power", "Fresnel power", 1.0, 8.0)
+	_surface_slider("reflection_detail", "Reflection detail", 0.0, 1.0)
 	_surface_slider("minimum_opacity", "Opacity head-on", 0.0, 1.0)
 	_surface_slider("maximum_opacity", "Opacity grazing", 0.0, 1.0)
 	_surface_color("sky_color", "Sky horizon color")

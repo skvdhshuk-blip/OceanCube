@@ -3,6 +3,11 @@ extends Resource
 ## Artist-facing boat parameters (PROJECT_DESIGN.md 19).
 ## Units: ocean-local units and seconds.
 
+@export_group("Lantern")
+@export var lantern_color := Color("ffab49")
+@export_range(0.0, 4.0, 0.01) var lantern_energy: float = 0.65
+@export_range(0.2, 2.0, 0.05) var lantern_range: float = 0.85
+
 @export_group("Stats")
 ## Name shown in the boat panel.
 @export var display_name: String = "Starter Boat"

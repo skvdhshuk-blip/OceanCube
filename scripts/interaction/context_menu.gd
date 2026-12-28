@@ -11,6 +11,7 @@ signal low_power_toggled(enabled: bool)
 signal debug_overlay_toggled(enabled: bool)
 signal wireframe_toggled(enabled: bool)
 signal water_tuning_requested
+signal moonlit_requested(enabled: bool)
 ## Day/night cycle on or off (off = the static midday look).
 signal daylight_toggled(enabled: bool)
 ## Time-of-day preview: an hour 0..24, or [constant CLOCK_HOUR] to follow the PC clock again.
@@ -31,6 +32,7 @@ enum ItemId {
 	TIME_OF_DAY,
 	QUIT,
 	WATER_TUNING,
+	WEATHER,
 }
 
 ## Time-of-day submenu entries: label, hour (CLOCK_HOUR = PC clock). Ids are the submenu indices.
@@ -42,6 +44,7 @@ const TIME_PRESETS: Array = [
 	["Midnight  00:00", 0.0],
 ]
 
+var _weather_menu: PopupMenu
 var _time_menu: PopupMenu
 
 
@@ -64,6 +67,13 @@ func _ready() -> void:
 	add_child(_time_menu)
 	add_submenu_node_item("Time of Day  (F5 / Shift+F5 steps)", _time_menu, ItemId.TIME_OF_DAY)
 	add_separator()
+	_weather_menu = PopupMenu.new()
+	_weather_menu.name = "WeatherMenu"
+	_weather_menu.add_radio_check_item("Moonlit", 0)
+	_weather_menu.add_radio_check_item("Overcast", 1)
+	_weather_menu.id_pressed.connect(func(id: int) -> void: moonlit_requested.emit(id == 0))
+	add_child(_weather_menu)
+	add_submenu_node_item("Weather", _weather_menu, ItemId.WEATHER)
 	add_item("Quit", ItemId.QUIT)
 	id_pressed.connect(_on_id_pressed)
 
@@ -74,6 +84,11 @@ func set_states(always_on_top: bool, low_power: bool, debug_overlay: bool, wiref
 	set_item_checked(get_item_index(ItemId.LOW_POWER), low_power)
 	set_item_checked(get_item_index(ItemId.DEBUG_OVERLAY), debug_overlay)
 	set_item_checked(get_item_index(ItemId.WIREFRAME), wireframe)
+
+
+func set_weather(moonlit: bool) -> void:
+	_weather_menu.set_item_checked(0, moonlit)
+	_weather_menu.set_item_checked(1, not moonlit)
 
 
 ## Syncs the day/night entries. [param preview_hour] is the pinned hour, or CLOCK_HOUR when following the clock.

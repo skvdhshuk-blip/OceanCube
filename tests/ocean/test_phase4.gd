@@ -107,7 +107,15 @@ func _test_scene() -> void:
 	boat.set_process(false)
 
 	_check(boat.get_hull() != null and boat.get_wake() != null, "boat has a hull and a wake")
-	_check(boat.get_hull().get_child_count() >= 6, "placeholder hull is assembled from parts (%d)" % boat.get_hull().get_child_count())
+	var cutter := boat.get_hull().get_node_or_null("Cutter")
+	var meshes := cutter.find_children("*", "MeshInstance3D", true, false) if cutter != null else []
+	_check(meshes.size() == 1, "wooden cutter imported as one mesh")
+	if meshes.size() == 1:
+		var model := meshes[0] as MeshInstance3D
+		var bounds := model.get_aabb()
+		_check(model.mesh.get_surface_count() == 1, "cutter uses one material surface")
+		_check(absf(bounds.size.z - BoatModel.HULL_LENGTH) < 0.001 and absf(bounds.end.z - BoatModel.STERN_Z) < 0.001, "bow and stern match the wake and buoyancy footprint")
+		_check(bounds.position.y < 0.0 and absf(bounds.end.y - BoatModel.MAST_TOP) < 0.001, "keel and mast straddle the waterline within the headroom budget")
 	_check(is_equal_approx(boat.position.y, OceanBounds.SURFACE_HEIGHT), "the boat's heading frame sits on the resting water level (y = %.1f)" % OceanBounds.SURFACE_HEIGHT)
 	_check(boat.get_parent() == ocean, "the boat lives inside the ocean (ocean-local, rotates with the diorama)")
 	var wake_material := boat.get_wake().material_override as ShaderMaterial

@@ -49,6 +49,7 @@ func setup(ocean: OceanRoot, environment: SeaEnvironment) -> void:
 static func create_material(sp: FishSpecies, ocean: OceanRoot) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = FISH_SHADER
+	material.set_shader_parameter("use_model_colors", sp.model != null)
 	material.set_shader_parameter("primary_color", sp.primary_color)
 	material.set_shader_parameter("secondary_color", sp.secondary_color)
 	material.set_shader_parameter("stripe_count", sp.stripe_count)
@@ -153,7 +154,7 @@ func _build_species_instance(species_index: int) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = false
 	multimesh.use_custom_data = true
-	multimesh.mesh = FishMeshBuilder.create(sp.body_length, sp.height_ratio, sp.width_ratio)
+	multimesh.mesh = FishMeshBuilder.for_species(sp)
 	multimesh.instance_count = sp.count
 	multimesh.custom_aabb = OceanBounds.get_aabb(0.5)
 

@@ -1,6 +1,6 @@
 class_name Boat
 extends Node3D
-## Procedural boat that rides the animated surface (PROJECT_DESIGN.md 19).
+## Fishing boat that rides the animated surface (PROJECT_DESIGN.md 19).
 ##
 ## Hierarchy (all ocean-local, so the boat rotates with the diorama and nothing here ever
 ## touches world gravity or the world transform):
@@ -19,6 +19,9 @@ const CATCH_DEPTH := 0.12
 
 @export var settings: BoatSettings
 
+var _ocean: OceanRoot
+var _lamp: OmniLight3D
+var _glass: StandardMaterial3D
 var _waves: WaveController
 var _travel: TravelSystem
 var _wake_material: ShaderMaterial
@@ -42,6 +45,18 @@ func setup(ocean: OceanRoot, travel: TravelSystem = null) -> void:
 
 	_hull = BoatModel.create_hull()
 	add_child(_hull)
+	_ocean = ocean
+	_lamp = OmniLight3D.new()
+	_lamp.name = "Light"
+	_lamp.light_color = settings.lantern_color
+	_lamp.omni_range = settings.lantern_range
+	_lamp.shadow_enabled = false
+	_lamp.visible = false
+	_hull.get_node("Lantern").add_child(_lamp)
+	_glass = (_hull.get_node("Lantern/Glass") as MeshInstance3D).material_override as StandardMaterial3D
+	_glass.emission = settings.lantern_color
+	_ocean.set_surface_parameter("lamp_color", settings.lantern_color)
+	_ocean.set_surface_parameter("lamp_range", settings.lantern_range)
 
 	_wake = MeshInstance3D.new()
 	_wake.name = "Wake"
@@ -136,6 +151,8 @@ func advance(delta: float) -> void:
 		yaw = _travel.travel.heading
 		speed_fraction = _travel.travel.get_speed_fraction()
 	position = Vector3(0.0, OceanBounds.SURFACE_HEIGHT, 0.0)
+	if not _initialized or not is_equal_approx(rotation.y, yaw):
+		_ocean.set_surface_parameter("hull_forward", BuoyancySolver.forward_vector(yaw))
 	rotation = Vector3(0.0, yaw, 0.0)
 	_update_wake(speed_fraction)
 
@@ -159,6 +176,18 @@ func advance(delta: float) -> void:
 
 	_hull.position = Vector3(0.0, _height, 0.0)
 	_hull.quaternion = _orientation
+	if _lamp.visible:
+		_ocean.set_surface_parameter("lamp_position", transform * (_hull.transform * BoatModel.LANTERN))
+
+
+func update_lantern(state: DaylightModel.State) -> void:
+	var energy := settings.lantern_energy * (1.0 - state.daylight)
+	_lamp.light_energy = energy
+	_lamp.visible = energy > 0.0
+	_glass.emission_enabled = _lamp.visible
+	_glass.emission_energy_multiplier = energy * 5.0
+	_ocean.set_surface_parameter("lamp_energy", energy)
+	_ocean.set_surface_parameter("lamp_position", transform * (_hull.transform * BoatModel.LANTERN))
 
 
 ## The wake grows with the speed and is gone when the boat is at anchor.

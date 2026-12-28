@@ -12,6 +12,7 @@ extends RefCounted
 class State extends RefCounted:
 	## Direction the light TRAVELS (ocean-local, normalized, pointing down).
 	var light_direction := Vector3(-0.35, -1.0, -0.25)
+	var moonlit: bool = true
 	## 0 = night, 1 = full day.
 	var daylight: float = 1.0
 	## Multiplies the directional term of the stylized lighting (1 = full sun).

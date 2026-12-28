@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://dxspljtsn8ipa" path="res://scripts/fish/fish_species.gd" id="1_species"]
 
+[ext_resource type="PackedScene" path="res://assets/models/fish/striped.glb" id="2_model"]
+
 [resource]
 script = ExtResource("1_species")
 display_name = "Striped fish"
@@ -9,6 +11,7 @@ weight_kg = 0.8
 rarity = 1
 behavior = 2
 count = 3
+model = ExtResource("2_model")
 body_length = 0.22
 height_ratio = 0.36
 width_ratio = 0.18

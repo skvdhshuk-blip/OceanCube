@@ -120,6 +120,16 @@ func _test_scene() -> void:
 	_check(prop_material.get_shader_parameter("albedo") == Color("ff3030"), "props keep their own albedo")
 	_check(ocean.get_registered_material_count() >= 4 + props.get_child_count(), "all ocean materials are registered (%d)" % ocean.get_registered_material_count())
 
+	var walls := (ocean.get_node("WaterWalls") as MeshInstance3D).material_override as ShaderMaterial
+	ocean.set_surface_parameter("painted_sea", false)
+	ocean.set_surface_parameter("painted_density", 0.42)
+	var late := ocean.make_underwater_material(Color.WHITE)
+	for material: ShaderMaterial in [shell, shell_walls, walls, prop_material, late]:
+		_check(material.get_shader_parameter("painted_sea") == false and is_equal_approx(material.get_shader_parameter("painted_density"), 0.42), "shared live palette reaches " + material.shader.resource_path)
+	ocean.set_surface_parameter("painted_sea", ocean.configuration.painted_sea)
+	ocean.set_surface_parameter("painted_density", ocean.configuration.painted_density)
+	_check(shell.get_shader_parameter("painted_crest") == ocean.configuration.painted_crest and late.get_shader_parameter("painted_deep") == ocean.configuration.painted_deep, "shell and props use surface palette colors")
+
 	# world_to_ocean follows the diorama rotation and inverts the ocean's world transform.
 	pivot.basis = Basis(Quaternion.from_euler(Vector3(0.7, -1.1, 0.4)))
 	pivot.position = Vector3(0.5, -0.2, 0.0)

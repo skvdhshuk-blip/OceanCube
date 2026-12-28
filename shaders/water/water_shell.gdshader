@@ -45,12 +45,20 @@ void fragment() {
 	// The whole water column in front of this far point is the optical distance.
 	float optical_distance = distance_to_water_boundary(p, view_dir, ocean_bounds_min, ocean_bounds_max);
 
-	vec3 backdrop = ocean_backdrop_color * ocean_daylight_tint * mix(1.0, 0.55, depth);
-	float caustics = caustic_lighting(p, inward, depth);
+	vec3 backdrop = mix(ocean_backdrop_color, painted_column(depth), underwater_paint())
+		* ocean_daylight_tint * mix(1.0, 0.55, depth);
+	// Project the existing pattern onto the upper walls as well as the floor.
+	// A diagonal projection keeps it continuous across corners.
+	float wash = underwater_paint() * (1.0 - abs(inward.y)) * (1.0 - smoothstep(0.0, 0.56, depth));
+	vec3 projected = p;
+	projected.xz += vec2(0.74, -0.58) * (ocean_bounds_max.y - p.y) * wash;
+	float caustics = caustic_lighting(projected, inward, depth, 0.19 * wash);
 	backdrop += ocean_caustic_color * caustics;
 
 	vec3 transmission = water_transmission(ocean_absorption, optical_distance);
 	vec3 color = backdrop * transmission + ocean_water_color(depth) * (vec3(1.0) - transmission);
+
+	color = moonlit_water(color, p, view_dir, optical_distance);
 
 	if (debug_mode == 7) {
 		color = vec3(clamp(v_height * 3.0 + 0.5, 0.0, 1.0));

@@ -15,6 +15,20 @@ const SIDES := 10
 const BODY_FRACTION := 0.86
 
 
+## Resolve once when building a school or deck batch. Keep only the shared mesh.
+static func for_species(sp: FishSpecies) -> Mesh:
+	if sp.model == null:
+		return create(sp.body_length, sp.height_ratio, sp.width_ratio)
+	var root := sp.model.instantiate()
+	var instance := root as MeshInstance3D
+	if instance == null:
+		instance = root.find_child("*", true, false) as MeshInstance3D
+	var mesh: Mesh = instance.mesh if instance != null else null
+	root.free()
+	assert(mesh != null, "Expected a fish mesh in " + sp.model.resource_path)
+	return mesh
+
+
 static func create(length: float, height_ratio: float, width_ratio: float) -> ArrayMesh:
 	var half_width := length * width_ratio * 0.5
 	var half_height := length * height_ratio * 0.5

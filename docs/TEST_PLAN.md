@@ -345,3 +345,103 @@ water, foam appears and fades. Set `fft.enabled = false` in `resources/waves/def
 
 Limitations: the boat's heights trail the picture by a few frames; the whole spectrum simulation runs even while the
 diorama is idle; sea spray, sky reflection map and fog from the reference are not ported; GPU cost is not profiled.
+
+### Fish model checks
+
+[Model lineup](fish_models.png) shows tropical, reef and striped fish at equal display lengths.
+Each species resource in `resources/fish` assigns a GLB to `model`. Clear that field to
+use the procedural body and palette. For replacements use a single identity mesh,
+nose toward -Z, Y up, centered on Z and sized to body_length. Keep one surface,
+vertex colors, normals and UVs (Godot U is wag weight and V is fractional length).
+The school and deck share this mesh. No runtime texture or skeleton is required.
+
+Run `godot --headless --path . --import` and then
+`godot --headless --path . res://tests/fish/test_phase5.tscn` to check mesh data.
+Run `godot --path . res://tests/fish/inspect_fish.tscn -- --out=C:/Temp` with an
+existing output directory to inspect underwater colors, selection and clipping.
+Catch a fish in the main scene to check its matching deck model.
+
+### Surface reflection trial
+
+[Before and after at noon](water_comparison.png) shows 32 and 65 degree tilt with
+the wave clock set to 15 seconds. Boat and fish movement can vary between runs.
+In `resources/ocean/default_ocean.tres`, under Surface, adjust Reflection Detail
+to soften the normals used by the sky and sun. Slope Opacity controls how much
+the steep faces obscure the seabed. Sun Roughness and Scatter Strength apply to
+FFT waves. Ripple Strength and Glint Strength apply to the Gerstner fallback.
+Restart the scene after editing the resource to rebuild the material.
+
+Run `godot --path . res://tests/ocean/inspect_ocean_gpu.tscn` and
+`godot --path . res://tests/ocean/inspect_water_optics.tscn` in a real window.
+Check that steep waves retain detail, fish remain visible from above and the
+desktop only shows outside the cube.
+
+### Wooden fishing cutter
+
+[Model preview](wooden_cutter.png). The ocean and boat panel use
+`assets/models/boats/wooden_cutter.glb` through `BoatModel.create_hull()`.
+The model uses one vertex-colored surface. The rod is separate so the line
+shares its endpoints. No boat settings changes are required.
+
+Run `godot --headless --path . res://tests/ocean/test_phase4.tscn` to verify
+the imported dimensions and buoyancy. Check clipping and the panel with
+`godot --path . res://tests/ocean/inspect_boat.tscn` and
+`godot --path . res://tests/game/inspect_boat_panel.tscn`.
+
+### Moonlit water
+
+[Midnight comparison](moonlight_comparison.png) uses 32 and 65 degree tilt and
+wave time 15 s. The painting is a visual reference only. No painting texture
+is used. Under Moonlight in the default OceanConfiguration, set Moonlight Mix
+to zero to restore the previous night palette. Moonlight Width controls both
+the surface opening and the shafts. Shaft Strength affects only the water below.
+Restart after resource edits.
+
+Run `godot --headless --path . res://tests/ocean/test_daylight.tscn`.
+In the running cube choose Time of Day > Midnight, rotate the cube and check
+that ivory streaks follow the waves and shafts fade toward the floor. Compare
+Noon, then restore the PC clock. The shafts sample the existing noise map twice
+at one representative point along the visible water segment. They approximate
+scattering and do not cast shadows from the boat or fish.
+
+### Night weather and boat lantern
+
+[Moonlit and Overcast](lantern.png) use the same midnight preview. Enable
+Day/Night Cycle and choose Time of Day > Midnight. Switch Weather between
+Moonlit and Overcast. Only Moonlit shows the gold reflection and shafts.
+The weather choice persists under `weather/moonlit` and does not pin the clock.
+Return to PC Clock after checking Noon extinguishes the lantern.
+
+The cabin lantern is the sole direct light at full night. Ambient fill keeps
+the silhouette visible. The lamp uses one shadowless OmniLight3D on the hull
+and a matching highlight in the unshaded surface shader. It does not light
+submerged objects. BoatSettings > Lantern controls color, range and energy.
+The panel retains its own studio lighting. Run the daylight, boat and optics
+checks above after changes.
+
+### Painted Sea comparison
+
+[Original and Painted Sea](painted_sea.png) shows noon from two angles.
+Use F6 > Water style > Painted Sea to switch live. Pause waves in the tuning
+panel for a direct comparison. Whitecaps varies crest coverage, keeping
+contact foam when calm. Painted color strength adjusts surface opacity and
+color. Higher settings hide more of the seabed. F6 saves overrides under
+`water_tuning`. Default colors live in OceanConfiguration > Painted Sea.
+
+The reference is Ang et al., [The Technical Art of Sea of Thieves,
+section 1.1](https://doi.org/10.1145/3214745.3214820). This adaptation uses
+existing displacement, FFT foam history and procedural noise. An ellipse
+follows the centered boat. There is no depth buffer intersection pass,
+additional foam feedback buffer or Snell window. Full moonlight bypasses
+the new surface treatment. Check at Noon, Dusk and Midnight, then return to
+PC Clock. Run the GPU and optical tests listed above.
+
+### Painted Sea underwater palette
+
+[Before and after](painted_underwater.png) shows the surface style enabled on
+both sides. At Noon, use F6 to toggle Painted Sea and vary Painted color
+strength. Check the walls, shell, fish haze and seabed together. The shallow
+turquoise should transition to blue at depth. The upper walls reuse the
+caustic map. At Midnight with full moonlight the original night palette takes
+over. No new settings are required. Run the Phase 3 and water optics checks
+above for material synchronization and transparency.

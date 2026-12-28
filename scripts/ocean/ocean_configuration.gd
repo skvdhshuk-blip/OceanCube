@@ -26,17 +26,44 @@ extends Resource
 ## Color of the opaque far boundary before the water in front of it tints it.
 @export var backdrop_color := Color("b8f2f2")
 
+@export_group("Painted Sea")
+@export var painted_sea: bool = true
+@export_range(0.0, 1.0, 0.01) var painted_churn: float = 0.62
+@export_range(0.0, 1.0, 0.01) var painted_density: float = 0.86
+@export var painted_deep := Color("063364")
+@export var painted_crest := Color("25e5bd")
+
 @export_group("Surface")
 ## Tint blended in at grazing angles on the surface (Fresnel).
-@export var sky_color := Color("d1faff")
+@export var sky_color := Color("a6cfe6")
 @export var waterline_color := Color("e0ffff")
 ## Color of the reflected sky overhead (sky_color is its horizon).
-@export var sky_zenith_color := Color("73b3f2")
+@export var sky_zenith_color := Color("5585b5")
+## Reflectance at normal incidence. Air to water is about 2%.
+@export_range(0.0, 1.0, 0.005) var base_reflection: float = 0.02
+## Fraction of wave slope used for reflection and sunlight, independent of geometry.
+@export_range(0.0, 1.0, 0.01) var reflection_detail: float = 0.88
+@export_range(0.0, 1.0, 0.005) var minimum_opacity: float = 0.075
+@export_range(0.0, 1.0, 0.01) var maximum_opacity: float = 0.65
+@export_range(0.0, 3.0, 0.01) var slope_opacity: float = 0.85
+## FFT sun and crest lighting.
+@export_range(0.05, 1.0, 0.01) var sun_roughness: float = 0.29
+@export_range(0.0, 1.0, 0.01) var scatter_strength: float = 0.22
+## Gerstner fallback only.
+@export_range(0.0, 1.0, 0.01) var glint_strength: float = 0.25
 ## Slope of the fine ripples that break up the glint. 0 = smooth.
-@export_range(0.0, 0.4, 0.005) var ripple_strength: float = 0.15
+@export_range(0.0, 0.4, 0.005) var ripple_strength: float = 0.08
 @export var foam_color := Color("f5ffff")
 ## Opacity of crest and wall foam. 0 = no foam.
-@export_range(0.0, 1.0, 0.01) var foam_amount: float = 0.85
+@export_range(0.0, 1.0, 0.01) var foam_amount: float = 0.65
+
+@export_group("Moonlight")
+## Night-only blend. Zero restores the standard day/night palette.
+@export_range(0.0, 1.0, 0.01) var moonlight_mix: float = 1.0
+@export var moonlight_color := Color("ffe3a1")
+@export_range(0.0, 2.0, 0.01) var shaft_strength: float = 0.85
+## Half-width of the moonlit opening in ocean units.
+@export_range(0.2, 2.0, 0.05) var moonlight_width: float = 1.15
 
 @export_group("Lighting")
 ## Direction the sunlight travels, in OCEAN-LOCAL space (rotates with the diorama).

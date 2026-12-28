@@ -2,12 +2,15 @@
 
 [ext_resource type="Script" uid="uid://dxspljtsn8ipa" path="res://scripts/fish/fish_species.gd" id="1_species"]
 
+[ext_resource type="PackedScene" path="res://assets/models/fish/tropical.glb" id="2_model"]
+
 [resource]
 script = ExtResource("1_species")
 display_name = "Tropical fish"
 weight_kg = 0.3
 behavior = 0
 count = 16
+model = ExtResource("2_model")
 body_length = 0.17
 height_ratio = 0.34
 primary_color = Color(1, 0.45, 0.12, 1)

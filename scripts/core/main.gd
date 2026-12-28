@@ -54,8 +54,11 @@ func _ready() -> void:
 	# Before the seabed / fish create their materials is not required: OceanRoot re-applies the state to late ones.
 	_daylight.setup(_ocean_root, _key_light, _world_environment.environment)
 	_daylight.set_enabled(SettingsManager.get_value("daylight", "enabled", _daylight.is_enabled()))
+	_daylight.set_moonlit(SettingsManager.get_value("weather", "moonlit", true))
 	_seabed.setup(_travel)
 	_boat.setup(_ocean_root, _travel)
+	_daylight.state_changed.connect(_boat.update_lantern)
+	_boat.update_lantern(_daylight.get_state())
 	_fish.setup(_ocean_root, _seabed)
 	_fishing.setup(_fish, _boat)
 	_cargo.setup(_ocean_root, _boat, _fishing)
@@ -89,6 +92,7 @@ func _ready() -> void:
 	_context_menu.low_power_toggled.connect(_performance.set_low_power)
 	_context_menu.debug_overlay_toggled.connect(_debug_overlay.set_overlay_visible)
 	_context_menu.wireframe_toggled.connect(_set_wireframe)
+	_context_menu.moonlit_requested.connect(_on_moonlit_requested)
 	_context_menu.daylight_toggled.connect(_on_daylight_toggled)
 	_context_menu.daylight_hour_requested.connect(_daylight.set_hour_override)
 	_context_menu.quit_requested.connect(_quit)
@@ -130,6 +134,7 @@ func _on_context_menu_requested(position: Vector2) -> void:
 		get_viewport().debug_draw == Viewport.DEBUG_DRAW_WIREFRAME,
 	)
 	_context_menu.set_daylight_states(_daylight.is_enabled(), _daylight.get_hour_override())
+	_context_menu.set_weather(_daylight.get_state().moonlit)
 	_context_menu.open_at(Vector2i(position), get_window().size)
 
 
@@ -152,6 +157,11 @@ func _on_debug_toggle_requested() -> void:
 
 func _set_wireframe(enabled: bool) -> void:
 	get_viewport().debug_draw = Viewport.DEBUG_DRAW_WIREFRAME if enabled else Viewport.DEBUG_DRAW_DISABLED
+
+
+func _on_moonlit_requested(enabled: bool) -> void:
+	_daylight.set_moonlit(enabled)
+	SettingsManager.set_value("weather", "moonlit", enabled)
 
 
 func _on_daylight_toggled(enabled: bool) -> void:

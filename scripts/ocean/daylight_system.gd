@@ -20,6 +20,7 @@ var _key_energy: float = 1.0
 var _ambient_energy: float = 1.0
 var _hour_override: float = -1.0
 var _time_to_refresh: float = 0.0
+var _moonlit: bool = true
 var _state: DaylightModel.State
 
 
@@ -75,6 +76,11 @@ func step_hour(hours: float) -> void:
 	set_hour_override(DaylightModel.wrap_hour(get_current_hour() + hours))
 
 
+func set_moonlit(value: bool) -> void:
+	_moonlit = value
+	refresh()
+
+
 func is_enabled() -> bool:
 	return settings.enabled
 
@@ -96,6 +102,10 @@ func refresh() -> void:
 		_state = DaylightModel.State.new() # midday look, the sun direction from the configuration
 		_state.light_direction = _ocean.configuration.sun_direction.normalized()
 		_state.ambient = ambient
+	_state.moonlit = _moonlit
+	# The lantern takes over direct lighting at dusk. The moon is a sky reflection.
+	_state.sun_energy *= _state.daylight
+	_state.caustic_scale *= _state.daylight
 	_ocean.set_daylight(_state)
 	_apply_external_light(_state)
 	state_changed.emit(_state)

@@ -94,7 +94,7 @@ func _build_species_instance(ocean: OceanRoot, sp: FishSpecies) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = false
 	multimesh.use_custom_data = true
-	multimesh.mesh = FishMeshBuilder.create(sp.body_length, sp.height_ratio, sp.width_ratio)
+	multimesh.mesh = FishMeshBuilder.for_species(sp)
 	multimesh.instance_count = _slots.size()
 	multimesh.visible_instance_count = 0
 	# Hull-local box around the foredeck, so the instances are never culled by stale bounds.

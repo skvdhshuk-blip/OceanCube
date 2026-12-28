@@ -70,6 +70,20 @@ func _test_species() -> void:
 
 func _test_mesh() -> void:
 	print("\n[fish mesh]")
+	for path: String in SPECIES_PATHS:
+		var sp := load(path) as FishSpecies
+		var model := FishMeshBuilder.for_species(sp)
+		_check(sp.model != null and model.get_surface_count() == 1, sp.display_name + " single model surface")
+		var data := model.surface_get_arrays(0)
+		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
+		var mask: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+		var valid := colors.size() == points.size() and mask.size() == points.size()
+		for i: int in points.size():
+			var along := points[i].z / sp.body_length + 0.5
+			valid = valid and absf(mask[i].y - along) < 0.002 and absf(mask[i].x - pow(clampf((along - 0.15) / 0.85, 0.0, 1.0), 1.5)) < 0.002
+		_check(valid and absf(model.get_aabb().size.z - sp.body_length) < 0.001, sp.display_name + " length, colors and wag UVs")
+
 	var mesh := FishMeshBuilder.create(0.2, 0.34, 0.16)
 	var arrays := mesh.surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

@@ -8,17 +8,12 @@ rem
 rem Godot is not on PATH on this machine. Override the location with the
 rem GODOT_DIR environment variable if you move or reinstall the engine.
 
-if not defined GODOT_DIR set "GODOT_DIR=D:\CodeDev\godot\bin"
-set "GODOT_GUI=%GODOT_DIR%\godot.windows.editor.x86_64.exe"
-set "GODOT_CON=%GODOT_DIR%\godot.windows.editor.x86_64.console.exe"
-set "PROJECT=%~dp0."
-
-if not exist "%GODOT_CON%" (
-    echo Godot not found at "%GODOT_CON%".
-    echo Set GODOT_DIR to the folder that contains the Godot executables.
+call "%~dp0Find_Godot.bat"
+if errorlevel 1 (
     pause
     exit /b 1
 )
+set "PROJECT=%~dp0."
 
 rem The .godot cache is git-ignored. On a fresh checkout, import first so the
 rem class_name globals and new assets (e.g. .glb files) exist when the editor opens.

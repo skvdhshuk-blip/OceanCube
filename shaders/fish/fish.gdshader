@@ -12,6 +12,7 @@ render_mode unshaded, cull_disabled;
 
 #include "res://shaders/includes/underwater.gdshaderinc"
 
+uniform bool use_model_colors = false;
 uniform vec3 primary_color : source_color = vec3(1.0, 0.54, 0.17);
 uniform vec3 secondary_color : source_color = vec3(1.0, 1.0, 1.0);
 uniform int stripe_count = 0;
@@ -50,23 +51,26 @@ void fragment() {
 	float along = v_body.y;
 
 	vec3 base = primary_color;
+	if (use_model_colors) {
+		base = COLOR.rgb;
+	} else {
+		// Lighter belly.
+		base = mix(base, base + vec3(0.22), smoothstep(-0.2, -0.9, v_local_normal.y));
+
+		// Stripes on the body, fins and tail in the secondary color.
+		float body_area = smoothstep(0.10, 0.14, along) * (1.0 - smoothstep(0.80, 0.84, along));
+		float stripe = stripe_count > 0 ? step(0.5, fract(along * float(stripe_count))) * body_area : 0.0;
+		float fin = smoothstep(0.84, 0.88, along);
+		base = mix(base, secondary_color, max(stripe, fin * 0.85));
+
+		// Dark eye spot near the nose, on both sides.
+		float eye = 1.0 - smoothstep(0.012, 0.03, abs(along - 0.14));
+		float side = smoothstep(0.45, 0.7, abs(v_local_normal.x)) * (1.0 - smoothstep(0.15, 0.4, abs(v_local_normal.y)));
+		base = mix(base, vec3(0.02), eye * side);
+	}
 	// Individual variation: brightness plus a slight channel rotation.
 	base *= 0.85 + 0.3 * v_variation;
 	base = mix(base, base.gbr, (v_variation - 0.5) * color_variation);
-
-	// Lighter belly.
-	base = mix(base, base + vec3(0.22), smoothstep(-0.2, -0.9, v_local_normal.y));
-
-	// Stripes on the body, fins and tail in the secondary color.
-	float body_area = smoothstep(0.10, 0.14, along) * (1.0 - smoothstep(0.80, 0.84, along));
-	float stripe = stripe_count > 0 ? step(0.5, fract(along * float(stripe_count))) * body_area : 0.0;
-	float fin = smoothstep(0.84, 0.88, along);
-	base = mix(base, secondary_color, max(stripe, fin * 0.85));
-
-	// Dark eye spot near the nose, on both sides.
-	float eye = 1.0 - smoothstep(0.012, 0.03, abs(along - 0.14));
-	float side = smoothstep(0.45, 0.7, abs(v_local_normal.x)) * (1.0 - smoothstep(0.15, 0.4, abs(v_local_normal.y)));
-	base = mix(base, vec3(0.02), eye * side);
 
 	vec3 normal = normalize(v_ocean_normal);
 	if (!FRONT_FACING) {

@@ -27,12 +27,16 @@ const DEBUG_NAMES: Dictionary = {
 
 @export var configuration: OceanConfiguration
 
+const PALETTE_PARAMETERS := ["painted_sea", "painted_density", "painted_deep", "painted_crest"]
+
 @onready var _surface: MeshInstance3D = $WaterSurface
 @onready var _walls: MeshInstance3D = $WaterWalls
 @onready var _waves: WaveController = $WaveController
 
 var _shell_surface: MeshInstance3D
 var _shell_walls: MeshInstance3D
+## Live F6 overrides also apply to materials registered after the change.
+var _palette: Dictionary = {}
 ## Every material that reads ocean_globals.gdshaderinc uniforms.
 var _ocean_materials: Array[ShaderMaterial] = []
 var _last_world_to_ocean := Transform3D()
@@ -93,6 +97,11 @@ func get_surface_parameter(parameter: String) -> Variant:
 
 
 func set_surface_parameter(parameter: String, value: Variant) -> void:
+	if parameter in PALETTE_PARAMETERS:
+		_palette[parameter] = value
+		for material: ShaderMaterial in _ocean_materials:
+			material.set_shader_parameter(parameter, value)
+		return
 	(_surface.material_override as ShaderMaterial).set_shader_parameter(parameter, value)
 
 
@@ -139,6 +148,8 @@ func get_registered_material_count() -> int:
 ## Regenerates meshes and materials from [member configuration].
 func rebuild() -> void:
 	_ocean_materials.clear()
+	for parameter: String in PALETTE_PARAMETERS:
+		_palette[parameter] = configuration.get(parameter)
 	_has_pushed_transform = false
 
 	var cells := configuration.surface_cells
@@ -171,7 +182,12 @@ func rebuild() -> void:
 	var surface_material: ShaderMaterial = _surface.material_override
 	surface_material.set_shader_parameter("sky_color", configuration.sky_color)
 	surface_material.set_shader_parameter("rim_color", configuration.waterline_color)
-	for parameter: String in ["sky_zenith_color", "ripple_strength", "foam_color", "foam_amount"]:
+	for parameter: String in [
+		"sky_zenith_color", "ripple_strength", "foam_color", "foam_amount",
+		"painted_churn",
+		"base_reflection", "reflection_detail", "minimum_opacity", "maximum_opacity",
+		"slope_opacity", "sun_roughness", "scatter_strength", "glint_strength",
+	]:
 		surface_material.set_shader_parameter(parameter, configuration.get(parameter))
 	var wall_material: ShaderMaterial = _walls.material_override
 	wall_material.set_shader_parameter("edge_color", configuration.waterline_color)
@@ -201,12 +217,17 @@ func _make_material(shader: Shader) -> ShaderMaterial:
 
 
 func _apply_style(material: ShaderMaterial) -> void:
+	for parameter: String in PALETTE_PARAMETERS:
+		material.set_shader_parameter(parameter, _palette[parameter])
 	var bounds := OceanBounds.get_aabb()
 	material.set_shader_parameter("ocean_bounds_min", bounds.position)
 	material.set_shader_parameter("ocean_bounds_max", bounds.end)
 	material.set_shader_parameter("ocean_shallow_color", configuration.shallow_color)
 	material.set_shader_parameter("ocean_mid_color", configuration.mid_color)
 	material.set_shader_parameter("ocean_deep_color", configuration.deep_color)
+	material.set_shader_parameter("moonlight_color", configuration.moonlight_color)
+	material.set_shader_parameter("moonlight_width", configuration.moonlight_width)
+	material.set_shader_parameter("shaft_strength", configuration.shaft_strength)
 	material.set_shader_parameter("ocean_absorption", configuration.absorption)
 	material.set_shader_parameter("ocean_backdrop_color", configuration.backdrop_color)
 	material.set_shader_parameter("ocean_light_direction", configuration.sun_direction.normalized())
@@ -226,6 +247,8 @@ func _apply_daylight(material: ShaderMaterial) -> void:
 		return
 	material.set_shader_parameter("ocean_light_direction", _daylight.light_direction)
 	material.set_shader_parameter("ocean_ambient", _daylight.ambient)
+	material.set_shader_parameter("moon_visible", _daylight.moonlit)
+	material.set_shader_parameter("moonlight_mix", configuration.moonlight_mix * (1.0 - _daylight.daylight))
 	material.set_shader_parameter("ocean_sun_energy", _daylight.sun_energy)
 	material.set_shader_parameter("ocean_daylight_tint", Vector3(_daylight.tint.r, _daylight.tint.g, _daylight.tint.b))
 	material.set_shader_parameter("ocean_caustic_intensity", configuration.caustic_intensity * _daylight.caustic_scale)

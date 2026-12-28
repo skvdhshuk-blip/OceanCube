@@ -22,6 +22,9 @@ enum Behavior {
 @export_range(0, 10, 1) var rarity: int = 0
 
 @export_group("Body")
+## Optional single mesh at identity, in ocean units. UV = (wag mask, nose-to-tail).
+## Vertex colors replace the procedural palette. Match body_length for simulation.
+@export var model: PackedScene
 ## Nose-to-tail length including the tail fin.
 @export_range(0.05, 1.0, 0.01) var body_length: float = 0.2
 ## Body height and width as fractions of the length.
