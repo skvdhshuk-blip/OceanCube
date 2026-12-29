@@ -55,7 +55,6 @@ func setup(ocean: OceanRoot, travel: TravelSystem = null) -> void:
 	_hull.get_node("Lantern").add_child(_lamp)
 	_glass = (_hull.get_node("Lantern/Glass") as MeshInstance3D).material_override as StandardMaterial3D
 	_glass.emission = settings.lantern_color
-	_ocean.set_surface_parameter("lamp_color", settings.lantern_color)
 	_ocean.set_surface_parameter("lamp_range", settings.lantern_range)
 
 	_wake = MeshInstance3D.new()
@@ -177,7 +176,7 @@ func advance(delta: float) -> void:
 	_hull.position = Vector3(0.0, _height, 0.0)
 	_hull.quaternion = _orientation
 	if _lamp.visible:
-		_ocean.set_surface_parameter("lamp_position", transform * (_hull.transform * BoatModel.LANTERN))
+		_ocean.set_lantern_position(transform * (_hull.transform * BoatModel.LANTERN))
 
 
 func update_lantern(state: DaylightModel.State) -> void:
@@ -186,8 +185,8 @@ func update_lantern(state: DaylightModel.State) -> void:
 	_lamp.visible = energy > 0.0
 	_glass.emission_enabled = _lamp.visible
 	_glass.emission_energy_multiplier = energy * 5.0
-	_ocean.set_surface_parameter("lamp_energy", energy)
-	_ocean.set_surface_parameter("lamp_position", transform * (_hull.transform * BoatModel.LANTERN))
+	_ocean.set_lantern_light(settings.lantern_color, energy)
+	_ocean.set_lantern_position(transform * (_hull.transform * BoatModel.LANTERN))
 
 
 ## The wake grows with the speed and is gone when the boat is at anchor.

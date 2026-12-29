@@ -120,8 +120,14 @@ func _test_scene() -> void:
 	var lamp := boat.get_hull().get_node("Lantern/Light") as OmniLight3D
 	_check(lamp.visible and lamp.light_energy > 0.0 and is_zero_approx(night_energy), "only the lantern supplies direct light at midnight")
 	_check((surface.get_shader_parameter("lamp_position") as Vector3).is_equal_approx(ocean.to_local(lamp.global_position)), "water reflection follows the lantern in ocean space")
+	var shell := ocean.get_node("ShellWalls").material_override as ShaderMaterial
+	for material: ShaderMaterial in [shell, props_material]:
+		_check(is_equal_approx(material.get_shader_parameter("lamp_energy"), lamp.light_energy), "lantern shaft reaches underwater materials")
+		_check((material.get_shader_parameter("lamp_position") as Vector3).is_equal_approx(ocean.to_local(lamp.global_position)), "shaft starts under the moving lamp")
+	_check(is_equal_approx(surface.get_shader_parameter("night_opacity"), ocean.configuration.night_opacity), "surface receives night opacity")
 	daylight.set_hour_override(12.5)
 	_check(is_zero_approx(surface.get_shader_parameter("night_mix")) and is_zero_approx(props_material.get_shader_parameter("night_mix")), "noon clears the night palette")
+	_check(is_zero_approx(shell.get_shader_parameter("lamp_energy")), "noon extinguishes the underwater beam")
 	_check(not lamp.visible and is_zero_approx(surface.get_shader_parameter("lamp_energy")), "noon extinguishes the lantern and reflection")
 	_check(key_light.light_energy > night_energy, "the external key light is brighter at noon than at night")
 	daylight.set_hour_override(-1.0)

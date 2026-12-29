@@ -390,15 +390,18 @@ the imported dimensions and buoyancy. Check clipping and the panel with
 
 ### Night and boat lantern
 
-Enable Day/Night Cycle and choose Time of Day > Midnight. The water is dark with
-no moon reflection or shafts. Night Mix in the default OceanConfiguration sets the
-strength of the night palette (zero restores the standard day/night palette).
-Return to PC Clock after checking Noon extinguishes the lantern.
+Enable Day/Night Cycle and choose Time of Day > Midnight. Compare the
+[tilted and side views](lantern_shaft.png). Rotate the cube while sailing.
+The short amber shaft should stay below the cabin lamp in either water style.
+At Noon the lantern, reflection and shaft should disappear. Return to PC Clock.
 
-The cabin lantern is the sole direct light at full night. Ambient fill keeps
-the silhouette visible. The lamp uses one shadowless OmniLight3D on the hull
-and a matching highlight in the unshaded surface shader. It does not light
-submerged objects. BoatSettings > Lantern controls color, range and energy.
+OceanConfiguration > Night controls Night Mix, Night Opacity, Lantern Shaft
+Length (ocean units) and Lantern Shaft Strength. Zero strength hides the beam.
+BoatSettings > Lantern controls color, range and energy. One shadowless
+OmniLight3D lights the hull. The surface reflection and underwater scattering
+share its position and energy. The beam uses the visible water segment and
+a soft cone approximation without ray marching or an extra render pass.
+It does not simulate refractive bending or cast underwater shadows.
 The panel retains its own studio lighting. Run the daylight, boat and optics
 checks above after changes.
 
@@ -415,8 +418,7 @@ The reference is Ang et al., [The Technical Art of Sea of Thieves,
 section 1.1](https://doi.org/10.1145/3214745.3214820). This adaptation uses
 existing displacement, FFT foam history and procedural noise. An ellipse
 follows the centered boat. There is no depth buffer intersection pass,
-additional foam feedback buffer or Snell window. Full night bypasses
-the new surface treatment. Check at Noon, Dusk and Midnight, then return to
+additional foam feedback buffer or Snell window. Check the F6 toggle at Noon, Dusk and Midnight, then return to
 PC Clock. Run the GPU and optical tests listed above.
 
 ### Painted Sea underwater palette
@@ -425,6 +427,6 @@ PC Clock. Run the GPU and optical tests listed above.
 both sides. At Noon, use F6 to toggle Painted Sea and vary Painted color
 strength. Check the walls, shell, fish haze and seabed together. The shallow
 turquoise should transition to blue at depth. The upper walls reuse the
-caustic map. At Midnight the original night palette takes
-over. No new settings are required. Run the Phase 3 and water optics checks
+caustic map. At Midnight the toggle must still change the crest color, foam and underwater
+gradient while the lantern stays lit. No new settings are required. Run the Phase 3 and water optics checks
 above for material synchronization and transparency.

@@ -11,9 +11,7 @@ render_mode unshaded, cull_back;
 #include "res://shaders/includes/surface_detail.gdshaderinc"
 
 // The unshaded surface receives the same hull-local lantern in ocean coordinates.
-uniform vec3 lamp_position;
-uniform vec3 lamp_color : source_color;
-uniform float lamp_energy = 0.0;
+uniform float night_opacity = 0.84;
 uniform float lamp_range = 0.85;
 // Optional surface treatment. Simulation, buoyancy and the opaque shell are shared.
 uniform float painted_churn = 0.62;
@@ -136,9 +134,7 @@ void fragment() {
 	// Choppy displacement, elevation and compression identify thin, backlit wave lips.
 	// Reuse FFT foam history and the moving noise above for broken whitecap edges.
 	float paint = 0.0;
-	vec3 original_tint = water_tint;
-	float original_foam = foam;
-	if (painted_sea && night_mix < 1.0) {
+	if (painted_sea) {
 		vec2 shift = v_ocean_position.xz - v_rest_xz;
 		float chop = smoothstep(0.004, 0.085, length(shift));
 		float peak_mask = smoothstep(0.12, 0.88, crest * 0.73 + chop * 0.35 + crest_foam * 0.38);
@@ -196,13 +192,13 @@ void fragment() {
 	if (night_mix > 0.0) {
 		// Reuse wave compression and the moving foam noise for the night foam.
 		float thread = smoothstep(0.58, 0.86, lace * 0.44 + fine * 0.30 + crest * 0.38);
-		float froth = clamp(original_foam + foam_amount * thread * (0.22 + crest_foam), 0.0, 1.0);
-		vec3 night = original_tint * ocean_daylight_tint * vec3(0.12, 0.19, 0.07);
+		float froth = clamp(foam + foam_amount * thread * (0.22 + crest_foam), 0.0, 1.0);
+		vec3 night = 0.72 * water_tint * ocean_daylight_tint * mix(vec3(0.12, 0.19, 0.07), vec3(0.24, 0.50, 0.36), paint);
 		night += vec3(0.008, 0.066, 0.044) * crest * 0.3;
 		const vec3 night_foam = vec3(0.2265, 0.2597, 0.1809);
 		night = mix(night, night_foam, max(froth, rim * 0.32));
 		color = mix(color, night, night_mix);
-		float coverage = 0.56 + 0.23 * fresnel;
+		float coverage = mix(night_opacity, 1.0, 0.65 * fresnel + 0.25 * paint);
 		alpha = mix(alpha, mix(coverage, 0.97, max(froth, rim)), night_mix);
 	}
 

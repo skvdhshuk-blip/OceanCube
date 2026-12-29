@@ -37,6 +37,9 @@ var _shell_surface: MeshInstance3D
 var _shell_walls: MeshInstance3D
 ## Live F6 overrides also apply to materials registered after the change.
 var _palette: Dictionary = {}
+var _lamp_position := Vector3.ZERO
+var _lamp_energy := 0.0
+var _lamp_color := Color.WHITE
 ## Every material that reads ocean_globals.gdshaderinc uniforms.
 var _ocean_materials: Array[ShaderMaterial] = []
 var _last_world_to_ocean := Transform3D()
@@ -94,6 +97,21 @@ func get_surface_parameter(parameter: String) -> Variant:
 	if value == null:
 		value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), parameter)
 	return value
+
+
+## The unshaded surface, shell and submerged objects share one ocean-local lamp.
+func set_lantern_position(point: Vector3) -> void:
+	_lamp_position = point
+	for material: ShaderMaterial in _ocean_materials:
+		material.set_shader_parameter("lamp_position", point)
+
+
+func set_lantern_light(color: Color, energy: float) -> void:
+	_lamp_color = color
+	_lamp_energy = energy
+	for material: ShaderMaterial in _ocean_materials:
+		material.set_shader_parameter("lamp_color", color)
+		material.set_shader_parameter("lamp_energy", energy)
 
 
 func set_surface_parameter(parameter: String, value: Variant) -> void:
@@ -184,7 +202,7 @@ func rebuild() -> void:
 	surface_material.set_shader_parameter("rim_color", configuration.waterline_color)
 	for parameter: String in [
 		"sky_zenith_color", "ripple_strength", "foam_color", "foam_amount",
-		"painted_churn",
+		"painted_churn", "night_opacity",
 		"base_reflection", "reflection_detail", "minimum_opacity", "maximum_opacity",
 		"slope_opacity", "sun_roughness", "scatter_strength", "glint_strength",
 	]:
@@ -219,6 +237,11 @@ func _make_material(shader: Shader) -> ShaderMaterial:
 func _apply_style(material: ShaderMaterial) -> void:
 	for parameter: String in PALETTE_PARAMETERS:
 		material.set_shader_parameter(parameter, _palette[parameter])
+	material.set_shader_parameter("lamp_position", _lamp_position)
+	material.set_shader_parameter("lamp_color", _lamp_color)
+	material.set_shader_parameter("lamp_energy", _lamp_energy)
+	material.set_shader_parameter("lantern_shaft_length", configuration.lantern_shaft_length)
+	material.set_shader_parameter("lantern_shaft_strength", configuration.lantern_shaft_strength)
 	var bounds := OceanBounds.get_aabb()
 	material.set_shader_parameter("ocean_bounds_min", bounds.position)
 	material.set_shader_parameter("ocean_bounds_max", bounds.end)

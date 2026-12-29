@@ -12,6 +12,35 @@ uniform vec3 painted_deep : source_color = vec3(0.024, 0.20, 0.39);
 uniform vec3 painted_crest : source_color = vec3(0.145, 0.90, 0.74);
 
 uniform float night_mix = 0.0;
+uniform vec3 lamp_position;
+uniform vec3 lamp_color : source_color;
+uniform float lamp_energy = 0.0;
+uniform float lantern_shaft_length = 1.35;
+uniform float lantern_shaft_strength = 0.75;
+
+// Closest approach of the visible water segment to a narrow, tilted beam.
+// Shear into beam space and compress the vertical axis to avoid end-on singularities.
+vec3 lantern_scatter(vec3 p, vec3 view_dir, float path) {
+	if (lamp_energy <= 0.0 || lantern_shaft_strength <= 0.0) {
+		return vec3(0.0);
+	}
+	vec2 outward = lamp_position.xz / max(length(lamp_position.xz), 0.01);
+	vec2 tilt = outward * 0.22;
+	float depth = ocean_bounds_max.y - p.y;
+	vec2 lateral = p.xz - lamp_position.xz - outward * 0.10 - tilt * depth;
+	vec2 slope = view_dir.xz + tilt * view_dir.y;
+	float stretch = 0.16 / lantern_shaft_length;
+	vec3 origin = vec3(lateral, stretch * depth - 0.05);
+	vec3 ray = vec3(slope, -stretch * view_dir.y);
+	float t = clamp(-dot(origin, ray) / dot(ray, ray), 0.0, path);
+	depth -= t * view_dir.y;
+	float fade = 1.0 - smoothstep(0.0, lantern_shaft_length, depth);
+	fade *= smoothstep(-0.05, 0.02, depth);
+	float radius = 0.082 + 0.15 * max(depth, 0.0);
+	vec2 q = (lateral + slope * t) / radius;
+	float beam = exp(-dot(q, q) * 1.65);
+	return lamp_color * (lamp_energy * lantern_shaft_strength * fade * beam * smoothstep(0.0, 0.2, path));
+}
 
 // Night grade: darkens the water and everything seen through it.
 vec3 night_water(vec3 color) {
@@ -25,9 +54,9 @@ vec3 night_water(vec3 color) {
 // absorption applied to ALBEDO alone would not affect light the engine adds afterwards.
 
 // The shell and the light scattered toward the camera share the crest-to-trough
-// palette. Keep the original night treatment and the optical distance unchanged.
+// palette. Apply the night grade after palette selection, independently of the style.
 float underwater_paint() {
-	return painted_sea ? painted_density * (1.0 - night_mix) : 0.0;
+	return painted_sea ? painted_density : 0.0;
 }
 
 vec3 painted_column(float depth) {
@@ -87,6 +116,7 @@ vec3 shade_underwater_object_scaled(vec3 base_color, vec3 ocean_position, vec3 o
 		vec3 scattered = night_water(final_color);
 		final_color = mix(final_color, scattered, clamp(absorption_scale, 0.0, 1.0));
 	}
+	final_color += lantern_scatter(ocean_position, ocean_view_dir, optical_distance);
 	return underwater_debug_color(debug_mode, ocean_position, ocean_normal, depth, optical_distance, transmission, caustics, final_color);
 }
 

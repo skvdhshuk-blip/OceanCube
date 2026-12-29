@@ -212,4 +212,28 @@ func _render_views(output_dir: String) -> void:
 	var path := output_dir + "ocean_views.png"
 	print("  saved contact sheet: %s (error %d)" % [path, sheet.save_png(path)])
 	print("  info  steady state: %d FPS, process %.2f ms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+	# Compare the same frozen night scene. Checking only uniforms misses a shader
+	# that accepts the toggle but discards the painted colors at full night.
+	surface_material.set_shader_parameter("debug_mode", 0)
+	var daylight := main.get_node("DaylightSystem") as DaylightSystem
+	daylight.set_enabled(true)
+	daylight.set_hour_override(0.0)
+	main.process_mode = Node.PROCESS_MODE_DISABLED
+	ocean.get_wave_controller().paused = true
+	ocean.set_surface_parameter("painted_density", 0.86)
+	var frames: Array[Image] = []
+	for enabled: bool in [false, true]:
+		ocean.set_surface_parameter("painted_sea", enabled)
+		for i: int in 5:
+			await RenderingServer.frame_post_draw
+		var capture := window.get_texture().get_image()
+		capture.resize(96, 96, Image.INTERPOLATE_BILINEAR)
+		frames.append(capture)
+	var changed := 0
+	for y: int in 96:
+		for x: int in 96:
+			var delta := frames[0].get_pixel(x, y) - frames[1].get_pixel(x, y)
+			if absf(delta.r) + absf(delta.g) + absf(delta.b) > 0.04:
+				changed += 1
+	_check(changed > 100, "Painted Sea changes the midnight render (%d samples)" % changed)
 	main.queue_free()

@@ -61,6 +61,12 @@ extends Resource
 ## Night-only blend. Zero restores the standard day/night palette.
 @export_range(0.0, 1.0, 0.01) var night_mix: float = 1.0
 
+## Surface coverage at full night, before foam and grazing reflections.
+@export_range(0.0, 1.0, 0.01) var night_opacity: float = 0.84
+## Approximate beam length below the waterline, in ocean units.
+@export_range(0.2, 2.0, 0.05) var lantern_shaft_length: float = 1.35
+@export_range(0.0, 2.0, 0.05) var lantern_shaft_strength: float = 0.75
+
 @export_group("Lighting")
 ## Direction the sunlight travels, in OCEAN-LOCAL space (rotates with the diorama).
 @export var sun_direction := Vector3(-0.35, -1.0, -0.25)
