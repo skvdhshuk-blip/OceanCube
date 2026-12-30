@@ -58,6 +58,8 @@ func _test_includes() -> void:
 		var text := FileAccess.get_file_as_string(path)
 		var guard := "%s_INCLUDED" % include_name.to_upper()
 		_check(text.contains("#ifndef " + guard) and text.contains("#define " + guard), "%s has an include guard" % include_name)
+	var shell := FileAccess.get_file_as_string("res://shaders/water/water_shell.gdshader")
+	_check(not shell.contains("caustic_lighting(") and not shell.contains("caustic_pattern("), "the water shell draws no caustics (open water where the bed leaves the cube)")
 	var optics := FileAccess.get_file_as_string("res://shaders/includes/water_optics.gdshaderinc")
 	_check(not optics.contains("uniform ") and not optics.contains("#include"), "water_optics stays pure (no uniforms or includes) so it can be tested on the GPU")
 
@@ -152,7 +154,7 @@ func _test_scene() -> void:
 	var wrapped: float = prop_material.get_shader_parameter("ocean_caustic_time")
 	_check(absf(wrapped - 0.5) < 0.001, "caustic time wraps at %.0f s (got %.3f)" % [WaveController.CAUSTIC_TIME_PERIOD, wrapped])
 	_check(is_equal_approx(wrapped, (ocean.get_node("WaterSurface").material_override as ShaderMaterial).get_shader_parameter("ocean_caustic_time")), "props and water share one caustic clock")
-	for rate: float in [0.035, 0.018, 0.024, 0.030]:
+	for rate: float in [0.012, 0.006, 0.008, 0.010]:
 		var at_wrap := rate * WaveController.CAUSTIC_TIME_PERIOD
 		_check(is_equal_approx(at_wrap, roundf(at_wrap)), "caustic scroll rate %.3f is an integer offset at the wrap (seamless)" % rate)
 

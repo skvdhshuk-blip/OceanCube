@@ -26,9 +26,16 @@ extends Resource
 ## Color of the opaque far boundary before the water in front of it tints it.
 @export var backdrop_color := Color("b8f2f2")
 
+@export_group("Depth visibility")
+## How much is hidden at the floor (0 = off), and the depth where fading starts (0 = surface, 1 = floor).
+@export_range(0.0, 1.0, 0.01) var depth_murk: float = 0.6
+@export_range(0.0, 1.0, 0.01) var depth_murk_start: float = 0.3
+
 @export_group("Painted Sea")
 @export var painted_sea: bool = true
 @export_range(0.0, 1.0, 0.01) var painted_churn: float = 0.62
+## 0 = painted noise whitecaps, 1 = simulated FFT foam in the painted colors.
+@export_range(0.0, 1.0, 0.01) var painted_fft_foam: float = 1.0
 @export_range(0.0, 1.0, 0.01) var painted_density: float = 0.86
 @export var painted_deep := Color("063364")
 @export var painted_crest := Color("25e5bd")
@@ -57,6 +64,15 @@ extends Resource
 ## Opacity of crest and wall foam. 0 = no foam.
 @export_range(0.0, 1.0, 0.01) var foam_amount: float = 0.65
 
+@export_group("Unpainted Sea")
+## Surface body colour and opacity with "Painted Sea" off (FFT only).
+@export var sea_color := Color("0a3042")
+@export_range(0.0, 1.0, 0.01) var sea_opacity: float = 0.75
+## Small tiling lace pattern that sharpens the simulated foam, how strongly, and its repeats per unit.
+@export var foam_detail_map: Texture2D = preload("res://resources/ocean/foam_detail.tres")
+@export_range(0.0, 1.0, 0.01) var foam_detail: float = 0.85
+@export_range(0.2, 3.0, 0.05) var foam_detail_scale: float = 0.8
+
 @export_group("Night")
 ## Night-only blend. Zero restores the standard day/night palette.
 @export_range(0.0, 1.0, 0.01) var night_mix: float = 1.0
@@ -73,9 +89,13 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var ambient: float = 0.45
 
 @export_group("Caustics")
-## Seamless noise texture; the shader scrolls two layers of it. Null disables the pattern.
+## Seamless black and white web; the shader multiplies two moving reads of it.
 @export var caustic_texture: Texture2D
 @export var caustic_color := Color("fffad9")
 @export_range(0.0, 3.0, 0.05) var caustic_intensity: float = 1.2
 ## Texture repeats per ocean unit.
 @export_range(0.05, 2.0, 0.01) var caustic_scale: float = 0.25
+## Higher = slower breathing of the pattern (a full cycle takes about 6.3 times this, in seconds).
+@export_range(0.1, 10.0, 0.1) var caustic_slowdown: float = 5.0
+## How much the tiling grows and shrinks, as a fraction of the scale.
+@export_range(0.0, 0.25, 0.0025) var caustic_breathing: float = 0.0325

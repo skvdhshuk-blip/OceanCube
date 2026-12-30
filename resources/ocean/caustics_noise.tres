@@ -1,7 +1,7 @@
 [gd_resource type="NoiseTexture2D" format=3 uid="uid://b7ory4xwc5ue3"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_caustics"]
-noise_type = 3
+noise_type = 2
 frequency = 0.05
 fractal_type = 0
 cellular_return_type = 4

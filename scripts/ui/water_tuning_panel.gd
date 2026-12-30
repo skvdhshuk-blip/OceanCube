@@ -102,7 +102,12 @@ func _build() -> void:
 		func() -> bool: return bool(_ocean.get_surface_parameter("painted_sea")),
 		func(on: bool) -> void: _ocean.set_surface_parameter("painted_sea", on))
 	_surface_slider("painted_churn", "Whitecaps (calm to storm)", 0.0, 1.0)
+	_surface_slider("painted_fft_foam", "Painted: use FFT foam", 0.0, 1.0)
 	_surface_slider("painted_density", "Painted color strength", 0.0, 1.0)
+	_surface_color("sea_color", "Unpainted water color")
+	_surface_slider("sea_opacity", "Unpainted water opacity", 0.0, 1.0)
+	_surface_slider("depth_murk", "Deep water murk", 0.0, 1.0)
+	_surface_slider("depth_murk_start", "Murk starts at depth", 0.0, 1.0)
 	_build_debug_views()
 	var settings := _waves.get_settings()
 	var fft := settings.fft
@@ -111,6 +116,8 @@ func _build() -> void:
 	_surface_slider("foam_amount", "Foam opacity", 0.0, 1.0)
 	_surface_slider("shore_foam_width", "Wall foam width", 0.0, 0.4)
 	_surface_color("foam_color", "Foam color")
+	_surface_slider("foam_detail", "Foam sharpness", 0.0, 1.0)
+	_surface_slider("foam_detail_scale", "Foam pattern fineness", 0.2, 3.0)
 	if fft != null:
 		for i: int in fft.cascades.size():
 			_resource_slider(fft.cascades[i], "foam_amount", "cascade%d_foam_amount" % i, "Wave %d foam build-up" % (i + 1), 0.0, 10.0)

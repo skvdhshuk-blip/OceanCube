@@ -66,6 +66,8 @@ cannot be done otherwise (battery status, tray, global hotkey). Windows 10/11 fi
   acts on the final lit color. Directions use w = 0, positions w = 1; keep `OceanRoot` at scale 1.
 - `water_optics.gdshaderinc` stays pure (no uniforms/built-ins) so the GPU can be tested against a CPU reference.
 - Every shader include has an include guard. Caustic scroll offsets must be integers at the 1000 s clock wrap.
+- Caustics only land on real geometry (seabed, props, fish). The water shell never draws them: where the bed drops below the cube
+  there is only open water.
 - Verify with `tests/ocean/inspect_water_optics.tscn`: it fails if any interior pixel is partially transparent.
 
 ## Boat Rules (learned in Phase 4)

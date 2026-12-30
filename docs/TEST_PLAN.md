@@ -426,7 +426,7 @@ PC Clock. Run the GPU and optical tests listed above.
 [Before and after](painted_underwater.png) shows the surface style enabled on
 both sides. At Noon, use F6 to toggle Painted Sea and vary Painted color
 strength. Check the walls, shell, fish haze and seabed together. The shallow
-turquoise should transition to blue at depth. The upper walls reuse the
-caustic map. At Midnight the toggle must still change the crest color, foam and underwater
+turquoise should transition to blue at depth. The shell and walls
+draw no caustics. Sail over a basin: the pattern must end with the seabed. At Midnight the toggle must still change the crest color, foam and underwater
 gradient while the lantern stays lit. No new settings are required. Run the Phase 3 and water optics checks
 above for material synchronization and transparency.

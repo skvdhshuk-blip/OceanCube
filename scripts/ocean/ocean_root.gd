@@ -27,7 +27,7 @@ const DEBUG_NAMES: Dictionary = {
 
 @export var configuration: OceanConfiguration
 
-const PALETTE_PARAMETERS := ["painted_sea", "painted_density", "painted_deep", "painted_crest"]
+const PALETTE_PARAMETERS := ["painted_sea", "painted_density", "painted_deep", "painted_crest", "depth_murk", "depth_murk_start"]
 
 @onready var _surface: MeshInstance3D = $WaterSurface
 @onready var _walls: MeshInstance3D = $WaterWalls
@@ -202,7 +202,8 @@ func rebuild() -> void:
 	surface_material.set_shader_parameter("rim_color", configuration.waterline_color)
 	for parameter: String in [
 		"sky_zenith_color", "ripple_strength", "foam_color", "foam_amount",
-		"painted_churn", "night_opacity",
+		"painted_churn", "painted_fft_foam", "night_opacity", "sea_color", "sea_opacity",
+		"foam_detail_map", "foam_detail", "foam_detail_scale",
 		"base_reflection", "reflection_detail", "minimum_opacity", "maximum_opacity",
 		"slope_opacity", "sun_roughness", "scatter_strength", "glint_strength",
 	]:
@@ -255,6 +256,8 @@ func _apply_style(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("ocean_caustic_color", configuration.caustic_color)
 	material.set_shader_parameter("ocean_caustic_intensity", configuration.caustic_intensity)
 	material.set_shader_parameter("ocean_caustic_scale", configuration.caustic_scale)
+	material.set_shader_parameter("ocean_caustic_slowdown", configuration.caustic_slowdown)
+	material.set_shader_parameter("ocean_caustic_breathing", configuration.caustic_breathing)
 	if configuration.caustic_texture != null:
 		material.set_shader_parameter("ocean_caustic_map", configuration.caustic_texture)
 	material.set_shader_parameter("debug_mode", _debug_mode)

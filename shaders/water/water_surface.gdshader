@@ -15,6 +15,8 @@ uniform float night_opacity = 0.84;
 uniform float lamp_range = 0.85;
 // Optional surface treatment. Simulation, buoyancy and the opaque shell are shared.
 uniform float painted_churn = 0.62;
+// Painted style with the FFT sea: 0 = painted noise whitecaps, 1 = simulated foam.
+uniform float painted_fft_foam : hint_range(0.0, 1.0) = 1.0;
 uniform vec2 hull_forward = vec2(0.0);
 
 uniform vec3 sky_color : source_color = vec3(0.65, 0.81, 0.90);
@@ -43,6 +45,15 @@ uniform float foam_start = 0.82;
 uniform float foam_full = 0.52;
 // Width (units) of the lapping foam line along the walls.
 uniform float shore_foam_width = 0.09;
+// Unpainted FFT sea only: a dark, mostly opaque body so the simulated foam stands out.
+uniform vec3 sea_color : source_color = vec3(0.04, 0.19, 0.26);
+uniform float sea_opacity : hint_range(0.0, 1.0) = 0.75;
+// The FFT foam map is only a few texels per unit. A small tiling lace texture cuts its edges at screen
+// resolution: the simulation decides WHERE foam is, the texture decides its shape.
+uniform sampler2D foam_detail_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float foam_detail : hint_range(0.0, 1.0) = 0.85;
+// Texture repeats per unit.
+uniform float foam_detail_scale = 0.8;
 // FFT sea lighting.
 uniform float sun_roughness = 0.29;
 uniform float scatter_strength = 0.22;
@@ -128,6 +139,26 @@ void fragment() {
 	}
 	float foam = max(crest_cover * lace, shore * max(lace, 0.25)) * foam_amount;
 
+	// FFT foam history, its edges sharpened by the lace texture. Used by both art styles.
+	float simulated_crest = 0.0;
+	if (fft_enabled) {
+		// Two reads at unrelated scales hide the tiling. Offsets are whole repeats at the 1000 s clock wrap.
+		vec2 uv = v_rest_xz * foam_detail_scale;
+		float pattern = texture(foam_detail_map, uv + t * vec2(0.008, 0.004)).r * 0.65
+			+ texture(foam_detail_map, uv.yx * 2.3 - t * vec2(0.006, 0.01)).r * 0.35;
+		// Dense foam stays solid; as it fades, the dark holes of the pattern open up first.
+		float crisp = smoothstep(0.0, 0.22, sea_foam * 1.6 - (1.0 - pattern));
+		float shaped = max(crisp * (0.55 + 0.45 * sea_foam), sea_foam * 0.2);
+		simulated_crest = mix(sea_foam, shaped, foam_detail) * clamp(foam_amount / 0.65, 0.0, 1.0);
+	}
+
+	// Unpainted FFT sea: show the simulated foam history as it is (as GodotOceanWaves does). No noise mask,
+	// which would break up the trails. Full strength at the default "Foam opacity" of 0.65 and above.
+	bool simulated_foam = fft_enabled && !painted_sea;
+	if (simulated_foam) {
+		foam = max(simulated_crest, shore * max(lace, 0.25) * foam_amount);
+	}
+
 	vec3 reflected = reflect(-view_dir, optical_normal);
 	vec3 sky = mix(sky_color, sky_zenith_color, smoothstep(0.0, 0.9, reflected.y));
 
@@ -154,9 +185,19 @@ void fragment() {
 		float contact = 1.0 - smoothstep(0.04, 0.30, abs(ring - 1.0) + 0.08 * fine);
 		float froth = max(caps, max(contact, shore * 0.48));
 		foam = foam_amount * smoothstep(0.04, 0.78, froth * (0.41 + lace * 0.79));
+		if (fft_enabled) {
+			// Painted colours with simulated foam; the hull contact ring and wall lapping stay.
+			float edges = foam_amount * smoothstep(0.04, 0.78, max(contact, shore * 0.48) * (0.41 + lace * 0.79));
+			foam = mix(foam, max(simulated_crest, edges), painted_fft_foam);
+		}
 	}
 
-	vec3 color = mix(water_tint, sky, fresnel * (1.0 - 0.46 * paint)) * ocean_daylight_tint;
+	// Night keeps water_tint: the dark sea would turn black there.
+	vec3 day_tint = water_tint;
+	if (simulated_foam) {
+		day_tint = sea_color * (0.75 + 0.5 * max(dot(normal, sun), 0.0) * ocean_sun_energy);
+	}
+	vec3 color = mix(day_tint, sky, fresnel * (1.0 - 0.46 * paint)) * ocean_daylight_tint;
 	float glint;
 	if (fft_enabled) {
 		// GGX sun highlight and crest subsurface light, after GodotOceanWaves (MIT).
@@ -180,19 +221,26 @@ void fragment() {
 	}
 	color += vec3(glint * ocean_sun_energy);
 	color = mix(color, rim_color * ocean_daylight_tint, rim);
-	color = mix(color, foam_color * ocean_daylight_tint, foam);
+	// Simulated foam is shaded by the sun so it follows the waves instead of looking like flat paint.
+	float foam_light = simulated_foam ? 0.62 + 0.38 * max(dot(normal, sun), 0.0) * ocean_sun_energy : 1.0;
+	color = mix(color, foam_color * foam_light * ocean_daylight_tint, foam);
 
 	// Sunlight brightens the interface without hiding the scene below it.
 	float alpha = mix(minimum_opacity, maximum_opacity, fresnel);
 	alpha = clamp(alpha + (1.0 - wave_normal.y) * slope_opacity, 0.0, 0.75);
 	alpha = mix(alpha, 1.0, paint);
+	if (simulated_foam) {
+		alpha = mix(alpha, 1.0, sea_opacity);
+	}
 	alpha = mix(alpha, 0.9, rim);
 	alpha = mix(alpha, 1.0, foam);
 
 	if (night_mix > 0.0) {
 		// Reuse wave compression and the moving foam noise for the night foam.
 		float thread = smoothstep(0.58, 0.86, lace * 0.44 + fine * 0.30 + crest * 0.38);
-		float froth = clamp(foam + foam_amount * thread * (0.22 + crest_foam), 0.0, 1.0);
+		// Night adds its own noise threads only as far as the foam is not the simulated one.
+		float threads = simulated_foam ? 0.0 : (fft_enabled ? 1.0 - painted_fft_foam : 1.0);
+		float froth = clamp(foam + foam_amount * thread * (0.22 + crest_foam) * threads, 0.0, 1.0);
 		vec3 night = 0.72 * water_tint * ocean_daylight_tint * mix(vec3(0.12, 0.19, 0.07), vec3(0.24, 0.50, 0.36), paint);
 		night += vec3(0.008, 0.066, 0.044) * crest * 0.3;
 		const vec3 night_foam = vec3(0.2265, 0.2597, 0.1809);

@@ -69,6 +69,11 @@ vec3 ocean_water_color(float vertical_depth) {
 	return mix(original, painted_column(vertical_depth), underwater_paint()) * ocean_daylight_tint;
 }
 
+// Fraction of an object's own color that survives at this depth.
+float depth_visibility(float vertical_depth) {
+	return 1.0 - depth_murk * smoothstep(min(depth_murk_start, 0.99), 1.0, vertical_depth);
+}
+
 // Half-Lambert sun term mixed with ambient, tinted by the time of day. Rotates with the diorama.
 vec3 underwater_stylized_light(vec3 base_color, vec3 ocean_normal) {
 	float facing = dot(ocean_normal, -normalize(ocean_light_direction)) * 0.5 + 0.5;
@@ -105,11 +110,12 @@ vec3 shade_underwater_object_scaled(vec3 base_color, vec3 ocean_position, vec3 o
 
 	vec3 lit = underwater_stylized_light(base_color, ocean_normal);
 	float caustics = caustic_lighting(ocean_position, ocean_normal, depth);
-	lit += ocean_caustic_color * caustics;
+	// Light multiplies the ground color; the small constant keeps dark rock and kelp catching a glint.
+	lit += (base_color + 0.25) * ocean_caustic_color * caustics;
 	lit *= mix(1.0, 0.55, depth);
 
 	float optical_distance = distance_to_water_boundary(ocean_position, ocean_view_dir, ocean_bounds_min, ocean_bounds_max);
-	vec3 transmission = water_transmission(ocean_absorption * absorption_scale, optical_distance);
+	vec3 transmission = water_transmission(ocean_absorption * absorption_scale, optical_distance) * depth_visibility(depth);
 	vec3 final_color = lit * transmission + ocean_water_color(depth) * (vec3(1.0) - transmission);
 
 	if (night_mix > 0.0) {

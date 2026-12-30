@@ -47,15 +47,10 @@ void fragment() {
 
 	vec3 backdrop = mix(ocean_backdrop_color, painted_column(depth), underwater_paint())
 		* ocean_daylight_tint * mix(1.0, 0.55, depth);
-	// Project the existing pattern onto the upper walls as well as the floor.
-	// A diagonal projection keeps it continuous across corners.
-	float wash = underwater_paint() * (1.0 - abs(inward.y)) * (1.0 - smoothstep(0.0, 0.56, depth));
-	vec3 projected = p;
-	projected.xz += vec2(0.74, -0.58) * (ocean_bounds_max.y - p.y) * wash;
-	float caustics = caustic_lighting(projected, inward, depth, 0.19 * wash);
-	backdrop += ocean_caustic_color * caustics;
+	// No caustics here: this boundary is open water, not ground. The seabed and the props draw their
+	// own, so where the bed drops below the cube the pattern ends with it.
 
-	vec3 transmission = water_transmission(ocean_absorption, optical_distance);
+	vec3 transmission = water_transmission(ocean_absorption, optical_distance) * depth_visibility(depth);
 	vec3 color = backdrop * transmission + ocean_water_color(depth) * (vec3(1.0) - transmission);
 
 	color = night_water(color) + lantern_scatter(p, view_dir, optical_distance);
@@ -65,7 +60,7 @@ void fragment() {
 	} else if (debug_mode == 10) {
 		color = vec3(0.0, 0.0, 1.0); // far boundary
 	} else {
-		color = underwater_debug_color(debug_mode, p, inward, depth, optical_distance, transmission, caustics, color);
+		color = underwater_debug_color(debug_mode, p, inward, depth, optical_distance, transmission, 0.0, color);
 	}
 	ALBEDO = color;
 }
