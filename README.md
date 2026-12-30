@@ -14,6 +14,14 @@ borderless window containing a freely rotatable cube. Built with Godot 4 and typ
 > (spheres, a box, cylinders) and arrives in Phase 6.
 > `PROJECT_DESIGN.md` is the master specification.
 
+## Wildlife sightings
+
+Sharks, whales and tuna swim through the cube one at a time. Look for an orange dot and species name on the boat map or double-click the map to follow the animal on the large chart. Visitors are for observation and cannot be caught. They cross the upper water column and shrink at the walls.
+
+In the main scene, select FishManager to change First Visit Seconds (12) or Visit Interval Seconds (35 to 85 seconds after departure). The Visitors list uses species resources in `resources/fish/` and original meshes in `assets/models/fish/`. The three batches are built once. Only the active visitor draws.
+
+Run `godot --headless --path . res://tests/fish/test_phase5.tscn` for timing and movement checks. Run `res://tests/fish/inspect_fish.tscn` and `res://tests/world/inspect_chart.tscn` with graphics enabled for model close-ups and map screenshots.
+
 ## Setup
 
 1. Godot 4.8 (the project was built and verified with the local custom build, see `docs/ENGINE_VERSION.md`).
@@ -129,8 +137,8 @@ and a margin), rebuilt only when rotation, zoom, window size or registered regio
 | `scripts/world/seabed_map.gd`, `seabed.gd`, `seabed_mesh_builder.gd`, `seabed_settings.gd`, `seabed_prop_kind.gd`, `sea_environment.gd` | Procedural reef: tileable height map + props (pure data), the node that scrolls it past the boat, the fish's view of it |
 | `shaders/world/seabed.gdshader`, `seabed_prop.gdshader` | The floor lifted from the height map, rocks / coral / kelp (MultiMesh) |
 | `scripts/game/boat_travel.gd`, `travel_system.gd` | The boat's journey: slow turns, speed, destination, arrival (pure) and the node that runs and saves it |
-| `scripts/ui/sea_chart.gd`, `sea_chart_panel.gd`, `scenes/ui/sea_chart_panel.tscn` | Live seabed chart: small in the boat panel, big in its own popup (click = destination, right click = anchor) |
-| `resources/world/default_seabed.tres` | Seed, period, relief and the four reef prop kinds |
+| `scripts/ui/sea_chart.gd`, `sea_chart_panel.gd`, `scenes/ui/sea_chart_panel.tscn` | Live seabed chart with depth below mean sea level in ocean units (u). Dark blue marks deep water. Hover on the large chart to check a destination. Sizes: small in the boat panel, big in its own popup (click = destination, right click = anchor) |
+| `resources/world/default_seabed.tres` | Seed, period, relief and the four reef prop kinds. Basin Depth lowers terrain in deep water (default 1.25 ocean units, 0 for continuous reef). Sail to (8, 8) on the default map to see open water. |
 | `tests/world/test_seabed.gd/.tscn`, `inspect_seabed`, `inspect_chart` | Headless seabed + travel suite (40 checks); real-window reef views and chart widget checks |
 | `resources/game/default_fishing.tres` | Catch interval and respawn delay |
 | `tests/game/test_fishing.gd/.tscn` | Headless fishing suite (98 checks: hook, bite, reel, respawn from the edge, hold, deck slots, panel, saving) |

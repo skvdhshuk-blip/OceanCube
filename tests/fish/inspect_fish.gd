@@ -132,6 +132,21 @@ func _run() -> void:
 		sheet.blend_rect(frame, Rect2i(0, 0, TILE, TILE), Vector2i((index % COLUMNS) * TILE, (index / COLUMNS) * TILE))
 		index += 1
 	fish.clear_selection()
+	# Isolate each visitor at full scale to check geometry, colors and pose.
+	for k: int in fish.visitors.size():
+		var kind := fish.visitors[k]
+		simulation.visitor_index = k
+		simulation.visitor_position = Vector3(0, 0.6, 0)
+		simulation.visitor_direction = Vector3.RIGHT
+		pivot.position = -(pivot.basis * simulation.visitor_position)
+		CameraZoom.set_size(camera, kind.body_length * 1.65)
+		fish.advance(0.0)
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var batch := (fish.get_child(fish.species.size() + k) as MultiMeshInstance3D).multimesh
+		_check(batch.visible_instance_count == 1 and batch.get_instance_transform(0).origin.is_equal_approx(simulation.visitor_position), kind.display_name + " uploaded at its chart position")
+		window.get_texture().get_image().save_png(output_dir + "visitor_" + kind.display_name + ".png")
+	simulation.visitor_index = -1
 	pivot.position = Vector3.ZERO
 	CameraZoom.set_size(camera, 7.5)
 	fish.set_process(true)

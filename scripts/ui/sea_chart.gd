@@ -18,7 +18,7 @@ signal open_requested
 
 const MIN_RANGE := 10.0
 const MAX_RANGE := 36.0
-const DEEP := Color("08294a")
+const DEEP := Color("051632")
 const MID := Color("14688a")
 const SHALLOW := Color("3db8b0")
 const SAND := Color("e5d99d")
@@ -34,6 +34,7 @@ const ROUTE_COLOR := Color("ffd166")
 static var _texture_map: SeabedMap
 static var _texture: ImageTexture
 
+var _wildlife: FishSimulation
 var _map: SeabedMap
 var _travel: TravelSystem
 var _time: float = 0.0
@@ -48,7 +49,8 @@ func _init() -> void:
 	custom_minimum_size = Vector2(0.0, 150.0)
 
 
-func setup(map: SeabedMap, travel: TravelSystem) -> void:
+func setup(map: SeabedMap, travel: TravelSystem, wildlife: FishSimulation = null) -> void:
+	_wildlife = wildlife
 	_map = map
 	_travel = travel
 	queue_redraw()
@@ -131,6 +133,8 @@ func _draw() -> void:
 	_draw_props(center_world, half_view, scale_px)
 	_draw_route(scale_px)
 	_draw_boat(size * 0.5)
+	_draw_visitor(scale_px)
+	_draw_tag(Vector2(13, 21), "Depth %.2f u" % depth_at(center_world))
 	if interactive:
 		_draw_hover()
 		_draw_compass()
@@ -197,6 +201,20 @@ func _draw_flag(point: Vector2, color: Color, scale_px: float) -> void:
 	draw_arc(point, _travel.travel.arrival_radius * scale_px, 0.0, TAU, 24, Color(color, 0.5), 1.0, true)
 
 
+func _draw_visitor(scale_px: float) -> void:
+	if _wildlife == null or _wildlife.visitor_index < 0 or _wildlife.visitor_scale < 0.05:
+		return
+	var p := _wildlife.visitor_position
+	var point := size * 0.5 + Vector2(p.x, p.z) * scale_px
+	var label := _wildlife.visitors[_wildlife.visitor_index].display_name
+	var offset := Vector2(38.0 if p.x >= 0.0 else -38.0, 32.0 if p.z >= 0.0 else -32.0)
+	var ink := Color("ffad59")
+	draw_line(point, point + offset, ink, 1.5, true)
+	draw_circle(point, 6.0, Color("062036"))
+	draw_circle(point, 4.0, ink)
+	_draw_tag(point + offset + Vector2(-17, 4), label)
+
+
 func _draw_boat(center: Vector2) -> void:
 	var forward := _travel.travel.get_forward()
 	var side := Vector2(-forward.y, forward.x)
@@ -214,6 +232,11 @@ func _draw_boat(center: Vector2) -> void:
 	draw_polyline(PackedVector2Array([hull[0], hull[1], hull[2], hull[3], hull[4], hull[0]]), Color("092c4c"), 1.5, true)
 
 
+## Depth in ocean units below mean sea level, independent of passing waves.
+func depth_at(world_point: Vector2) -> float:
+	return OceanBounds.SURFACE_HEIGHT - _map.height_at(world_point)
+
+
 func _draw_hover() -> void:
 	if not _hovering:
 		return
@@ -222,7 +245,8 @@ func _draw_hover() -> void:
 	draw_line(_hover - Vector2(10.0, 0.0), _hover - Vector2(3.0, 0.0), Color(1.0, 1.0, 1.0, 0.8), 1.5)
 	draw_line(_hover + Vector2(10.0, 0.0), _hover + Vector2(3.0, 0.0), Color(1.0, 1.0, 1.0, 0.8), 1.5)
 	var distance := world_point.distance_to(_travel.get_position())
-	_draw_tag(_hover + Vector2(14.0, 18.0), "%.1f u  ·  %s" % [distance, _format_time(_travel.travel.estimate_seconds(distance))])
+	var eta := _format_time(_travel.travel.estimate_seconds(distance))
+	_draw_tag(_hover + Vector2(14, 24), "Depth %.2f u  ?  %.1f u away  ?  %s" % [depth_at(world_point), distance, eta])
 
 
 func _draw_compass() -> void:
@@ -239,10 +263,12 @@ func _draw_legend() -> void:
 	draw_rect(Rect2(at - Vector2(6.0, 6.0), Vector2(190.0, 32.0)), Color("041625", 0.75))
 	for i: int in 48:
 		var t := float(i) / 47.0
-		var color := DEEP.lerp(MID, t / 0.4) if t < 0.4 else (MID.lerp(SHALLOW, (t - 0.4) / 0.35) if t < 0.75 else SHALLOW.lerp(SAND, (t - 0.75) / 0.25))
+		var color := _depth_color(lerpf(_map.settings.height_low - _map.settings.basin_depth, _map.settings.height_high, t), _map.settings)
 		draw_rect(Rect2(at + Vector2(i * 1.6, 0.0), Vector2(1.7, 7.0)), color)
-	draw_string(font, at + Vector2(0.0, 19.0), "deep", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, Color("9fb8cb"))
-	draw_string(font, at + Vector2(52.0, 19.0), "shallow", HORIZONTAL_ALIGNMENT_RIGHT, -1.0, 11, Color("9fb8cb"))
+	var deepest := OceanBounds.SURFACE_HEIGHT - _map.settings.height_low + _map.settings.basin_depth
+	var shallowest := OceanBounds.SURFACE_HEIGHT - _map.settings.height_high
+	draw_string(font, at + Vector2(0, 19), "%.1f u" % deepest, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("d3e5ef"))
+	draw_string(font, at + Vector2(47, 19), "%.1f u" % shallowest, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("d3e5ef"))
 	draw_circle(at + Vector2(98.0, 3.0), 3.0, Color("7c7f8c").lightened(0.2))
 	draw_string(font, at + Vector2(105.0, 7.0), "rock", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, Color("9fb8cb"))
 	draw_circle(at + Vector2(140.0, 3.0), 3.0, Color("ff6b6b").lightened(0.2))
@@ -266,25 +292,28 @@ static func _format_time(seconds: float) -> String:
 	return "%d:%02d" % [floori(total / 60.0), total % 60]
 
 
+## Reserve dark blues for terrain below the cube and turquoise for visible reef.
+static func _depth_color(h: float, settings: SeabedSettings) -> Color:
+	var floor_y := OceanBounds.FLOOR_HEIGHT
+	if h < floor_y:
+		var span := maxf(floor_y - settings.height_low + settings.basin_depth, 0.001)
+		return MID.lerp(DEEP, clampf((floor_y - h) / span, 0.0, 1.0))
+	var t := clampf((h - floor_y) / maxf(settings.height_high - floor_y, 0.001), 0.0, 1.0)
+	if t < 0.65:
+		return MID.lerp(SHALLOW, t / 0.65)
+	return SHALLOW.lerp(SAND, (t - 0.65) / 0.35)
+
+
 ## The depth picture of one period of the world, built once and shared (about 0.1 s).
 static func _get_texture(map: SeabedMap) -> ImageTexture:
 	if _texture != null and _texture_map == map:
 		return _texture
 	var n := map.size
-	var low := map.settings.height_low
-	var high := map.settings.height_high
 	var image := Image.create(n, n, false, Image.FORMAT_RGB8)
 	for y: int in n:
 		for x: int in n:
 			var h := map.heights[y * n + x]
-			var t := clampf((h - low) / maxf(high - low, 0.0001), 0.0, 1.0)
-			var color: Color
-			if t < 0.4:
-				color = DEEP.lerp(MID, t / 0.4)
-			elif t < 0.75:
-				color = MID.lerp(SHALLOW, (t - 0.4) / 0.35)
-			else:
-				color = SHALLOW.lerp(SAND, (t - 0.75) / 0.25)
+			var color := _depth_color(h, map.settings)
 			# Light from the north-west.
 			var shade := (map.heights[posmod(y - 1, n) * n + posmod(x - 1, n)] - map.heights[posmod(y + 1, n) * n + posmod(x + 1, n)]) * 5.0
 			var factor := clampf(1.0 + shade, 0.7, 1.3)

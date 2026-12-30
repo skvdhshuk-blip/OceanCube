@@ -80,12 +80,25 @@ func _run() -> void:
 	_check(Vector2(chart_popup.size) == (chart_panel.get_combined_minimum_size() * chart_popup.content_scale_factor).ceil(), "the chart window is exactly as big as the panel needs (%s)" % chart_popup.size)
 	for _i: int in 5:
 		await get_tree().process_frame
+	var fish: FishManager = main.get_node("World/DioramaPivot/OceanRoot/FishManager")
+	var wildlife := fish.get_simulation()
+	wildlife.visitor_index = 0
+	wildlife.visitor_position = Vector3(0.5, 0.4, -0.8)
+	wildlife.visitor_direction = Vector3.RIGHT
+	for _frame: int in 3:
+		await get_tree().process_frame
+	_save(boat_popup, output_dir + "chart_visitor.png")
 	_save(chart_popup, output_dir + "chart_default.png")
 	var frame := chart_popup.get_texture().get_image()
 	_check(frame.get_pixel(0, 0).a < 0.05 and frame.get_pixel(frame.get_width() / 2, frame.get_height() / 2).a > 0.9, "the chart window is transparent at the corner and opaque in the middle")
 
 	# Choose a destination with a left click; the boat sails there.
 	var chart := chart_panel.get_chart()
+	var floor_depth := OceanBounds.SURFACE_HEIGHT - OceanBounds.FLOOR_HEIGHT
+	_check(minimap.depth_at(Vector2.ZERO) < floor_depth, "the starting reef is within the cube")
+	var basin := Vector2(8, 8)
+	_check(chart.depth_at(basin) > floor_depth, "the chart measures depths below the cube")
+	_check(is_equal_approx(chart.depth_at(basin), minimap.depth_at(basin)), "both charts agree on depth")
 	_check(chart.interactive, "the big chart is interactive")
 	var click_at := chart.size * 0.5 + Vector2(120.0, -90.0)
 	var expected := chart.to_world(click_at)

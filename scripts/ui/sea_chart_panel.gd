@@ -32,11 +32,11 @@ func _ready() -> void:
 	_build_grip()
 
 
-func setup(seabed: Seabed, travel: TravelSystem, boat_settings: BoatSettings, popup: AnchoredPopupWindow) -> void:
+func setup(seabed: Seabed, travel: TravelSystem, boat_settings: BoatSettings, popup: AnchoredPopupWindow, wildlife: FishSimulation = null) -> void:
 	_travel = travel
 	_settings = boat_settings
 	_popup = popup
-	_chart.setup(seabed.map, travel)
+	_chart.setup(seabed.map, travel, wildlife)
 	_popup.visibility_changed.connect(_on_popup_visibility_changed)
 	_popup.side_changed.connect(_on_side_changed)
 	_on_side_changed(_popup.current_side)

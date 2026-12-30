@@ -165,7 +165,11 @@ func _build_heights() -> void:
 	var span := maxf(high - low, 0.0001)
 	for i: int in heights.size():
 		var t := (heights[i] - low) / span
-		heights[i] = lerpf(settings.height_low, settings.height_high, pow(t, 1.35))
+		var reef := lerpf(settings.height_low, settings.height_high, pow(t, 1.35))
+		# Two broad, periodic basins. Keep the starting reef at the origin intact.
+		var uv := (Vector2(i % size, floori(float(i) / size)) + Vector2.ONE * 0.5) / size
+		var basin := sin(TAU * uv.x) * sin(TAU * uv.y)
+		heights[i] = reef - settings.basin_depth * smoothstep(0.35, 0.85, basin)
 
 
 func _place_props() -> void:

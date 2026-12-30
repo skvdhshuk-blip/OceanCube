@@ -26,7 +26,7 @@ enum Behavior {
 ## Vertex colors replace the procedural palette. Match body_length for simulation.
 @export var model: PackedScene
 ## Nose-to-tail length including the tail fin.
-@export_range(0.05, 1.0, 0.01) var body_length: float = 0.2
+@export_range(0.05, 2.0, 0.01) var body_length: float = 0.2
 ## Body height and width as fractions of the length.
 @export_range(0.1, 0.8, 0.01) var height_ratio: float = 0.32
 @export_range(0.05, 0.5, 0.01) var width_ratio: float = 0.16
@@ -58,6 +58,7 @@ enum Behavior {
 @export_range(0.1, 2.0, 0.01) var neighbor_radius: float = 0.7
 
 @export_group("Animation")
+@export var vertical_tail: bool = false
 ## Peak sideways tail displacement as a fraction of the body length.
 @export_range(0.0, 0.5, 0.005) var tail_amplitude: float = 0.12
 ## Tail beat in radians per second at cruise speed.

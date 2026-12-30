@@ -93,7 +93,7 @@ func _run() -> void:
 	(ocean.get_node("FishManager") as Node3D).visible = true
 	(ocean.get_node("Boat") as Node3D).visible = true
 	ocean.get_wave_controller().set_process(true)
-	var places: Array[Vector2] = [Vector2.ZERO, Vector2(5.0, 3.0), Vector2(-7.0, 9.0), Vector2(11.0, -6.0)]
+	var places: Array[Vector2] = [Vector2.ZERO, Vector2(5.0, 3.0), Vector2(-7.0, 9.0), Vector2(11.0, -6.0), Vector2(8.0, 8.0)]
 	var shots: Array[Image] = []
 	var mouse_region: MouseRegionController = main.get_node("DesktopSystem/MouseRegionController")
 	var worst_outside := 0

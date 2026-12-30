@@ -17,6 +17,9 @@
 [ext_resource type="Resource" path="res://resources/boat/default_boat.tres" id="15_boat_settings"]
 [ext_resource type="Script" uid="uid://yqytk3d2w7mg" path="res://scripts/fish/fish_manager.gd" id="16_fish"]
 [ext_resource type="Script" uid="uid://dxspljtsn8ipa" path="res://scripts/fish/fish_species.gd" id="17_species"]
+[ext_resource type="Resource" path="res://resources/fish/shark.tres" id="shark"]
+[ext_resource type="Resource" path="res://resources/fish/whale.tres" id="whale"]
+[ext_resource type="Resource" path="res://resources/fish/tuna.tres" id="tuna"]
 [ext_resource type="Resource" path="res://resources/fish/tropical.tres" id="18_tropical"]
 [ext_resource type="Resource" path="res://resources/fish/reef.tres" id="19_reef"]
 [ext_resource type="Resource" path="res://resources/fish/striped.tres" id="20_striped"]
@@ -111,6 +114,7 @@ settings = ExtResource("15_boat_settings")
 
 [node name="FishManager" type="Node3D" parent="World/DioramaPivot/OceanRoot" unique_id=1942578831]
 script = ExtResource("16_fish")
+visitors = Array[ExtResource("17_species")]([ExtResource("shark"), ExtResource("whale"), ExtResource("tuna")])
 species = Array[ExtResource("17_species")]([ExtResource("18_tropical"), ExtResource("19_reef"), ExtResource("20_striped")])
 
 [node name="ExternalLighting" type="Node3D" parent="World" unique_id=81057918]

@@ -121,6 +121,55 @@ var _obstacle_radii := PackedFloat32Array()
 var _interest: Array[Vector4] = []
 
 
+# Wildlife crosses the cube in ocean-local space and never enters the catch pool.
+var visitors: Array[FishSpecies] = []
+var visitor_index: int = -1
+var visitor_position := Vector3.ZERO
+var visitor_direction := Vector3.RIGHT
+var visitor_scale: float = 0.0
+var visitor_phase: float = 0.0
+var _visit_rng := RandomNumberGenerator.new()
+var _visit_wait: float
+var _visit_interval: Vector2
+var _last_visit: int = -1
+
+
+func setup_visitors(kinds: Array[FishSpecies], delay: float, interval: Vector2, seed_value: int) -> void:
+	visitors = kinds
+	_visit_wait = delay
+	_visit_interval = interval
+	_visit_rng.seed = seed_value
+	visitor_index = -1
+	_last_visit = -1
+
+
+func _step_visitor(delta: float) -> void:
+	if visitors.is_empty():
+		return
+	var edge := OceanBounds.SIZE.x * 0.5
+	if visitor_index < 0:
+		_visit_wait -= delta
+		if _visit_wait > 0.0:
+			return
+		visitor_index = _visit_rng.randi_range(0, visitors.size() - 1)
+		if visitor_index == _last_visit:
+			visitor_index = (visitor_index + 1) % visitors.size()
+		_last_visit = visitor_index
+		var kind := visitors[visitor_index]
+		visitor_direction = Vector3.RIGHT.rotated(Vector3.UP, _visit_rng.randi_range(0, 3) * PI * 0.5)
+		visitor_position = -visitor_direction * edge + visitor_direction.cross(Vector3.UP) * _visit_rng.randf_range(-1.0, 1.0)
+		visitor_position.y = _visit_rng.randf_range(kind.depth_min, kind.depth_max)
+		visitor_phase = 0.0
+	var sp := visitors[visitor_index]
+	visitor_position += visitor_direction * sp.cruise_speed * delta
+	visitor_phase += sp.tail_frequency * delta
+	var clearance := edge - maxf(absf(visitor_position.x), absf(visitor_position.z))
+	visitor_scale = clampf(clearance / (sp.body_length * 0.55), 0.0, 1.0)
+	if clearance <= 0.0 and delta > 0.0:
+		visitor_index = -1
+		_visit_wait = _visit_rng.randf_range(_visit_interval.x, _visit_interval.y)
+
+
 func setup(
 	species_list: Array[FishSpecies],
 	terrain_height: Callable,
@@ -161,6 +210,8 @@ func shift_scenery(shift: Vector3, delta: float = 0.0) -> void:
 	if shift == Vector3.ZERO:
 		return
 	var carry := Vector3(shift.x, 0.0, shift.z)
+	if visitor_index >= 0:
+		visitor_position += carry
 	for i: int in count:
 		if states[i] == State.INVESTIGATE:
 			targets[i] += shift
@@ -178,6 +229,7 @@ func get_species_range(species_index: int) -> Vector2i:
 
 func step(delta: float) -> void:
 	var dt := minf(delta, MAX_STEP)
+	_step_visitor(delta)
 	_update_walls(dt)
 	_decision_credit += float(count) * TICK_RATE * dt
 	while _decision_credit >= 1.0:

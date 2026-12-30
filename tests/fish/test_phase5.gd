@@ -133,7 +133,7 @@ func _test_scene() -> void:
 	(ocean.get_node("Boat") as Boat).set_process(false)
 
 	_check(fish.get_fish_count() == 23, "the scene spawns 23 fish (%d)" % fish.get_fish_count())
-	_check(fish.get_child_count() == 3, "one MultiMeshInstance3D per species (3 draw calls)")
+	_check(fish.get_child_count() == fish.species.size() + fish.visitors.size(), "one MultiMesh per school and visitor species")
 	var multimesh := (fish.get_child(0) as MultiMeshInstance3D).multimesh
 	_check(multimesh.instance_count == 16 and multimesh.use_custom_data, "the school's MultiMesh holds 16 instances with custom data")
 	_check(props.get_node_or_null("FishShallow") == null, "the static placeholder fish are gone")
@@ -141,6 +141,25 @@ func _test_scene() -> void:
 	_check(is_equal_approx(seabed.get_terrain_height(Vector2(0.3, 0.4)), seabed.map.height_at(Vector2(0.3, 0.4))), "terrain height query reads the seabed map")
 
 	# --- long run at 30 FPS -----------------------------------------------------------
+	var passes := FishSimulation.new()
+	passes.setup_visitors(fish.visitors, 1.0, Vector2(2, 2), 42)
+	passes._step_visitor(0.5)
+	_check(passes.visitor_index == -1, "wildlife waits before entering")
+	passes._step_visitor(0.5)
+	var first := passes.visitor_index
+	_check(first >= 0 and passes.visitor_scale > 0.0, "one visitor arrives")
+	var start := passes.visitor_position
+	passes.shift_scenery(Vector3(0.1, 0, 0))
+	_check(passes.visitor_position.is_equal_approx(start + Vector3(0.1, 0, 0)), "visitors move with the scenery")
+	for tick: int in 160:
+		passes._step_visitor(0.1)
+		if passes.visitor_index < 0:
+			break
+	_check(passes.visitor_index == -1, "the visitor leaves the cube")
+	passes._step_visitor(1.0)
+	_check(passes.visitor_index == -1, "no visitor during cooldown")
+	passes._step_visitor(1.0)
+	_check(passes.visitor_index >= 0 and passes.visitor_index != first, "a different visitor arrives next")
 	var simulation := fish.get_simulation()
 	var step_time := 1.0 / 30.0
 	var steps := 3600 # 120 s

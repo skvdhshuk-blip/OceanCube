@@ -92,9 +92,9 @@ func _ready() -> void:
 	_build_grip()
 
 
-func setup(boat: Boat, fishing: FishingSystem, popup: AnchoredPopupWindow, seabed: Seabed = null, travel: TravelSystem = null) -> void:
+func setup(boat: Boat, fishing: FishingSystem, popup: AnchoredPopupWindow, seabed: Seabed = null, travel: TravelSystem = null, wildlife: FishSimulation = null) -> void:
 	if seabed != null and travel != null:
-		_minimap.setup(seabed.map, travel)
+		_minimap.setup(seabed.map, travel, wildlife)
 	_boat = boat
 	_fishing = fishing
 	_popup = popup

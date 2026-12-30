@@ -12,6 +12,10 @@ const FISH_SHADER := preload("res://shaders/fish/fish.gdshader")
 const DEFAULT_SEED := 20260101
 
 @export var species: Array[FishSpecies] = []
+## Occasional wildlife passes, separate from the catchable schools.
+@export var visitors: Array[FishSpecies] = []
+@export var first_visit_seconds: float = 12.0
+@export var visit_interval_seconds := Vector2(35.0, 85.0)
 @export var random_seed: int = DEFAULT_SEED
 
 var _simulation: FishSimulation
@@ -36,11 +40,14 @@ func setup(ocean: OceanRoot, environment: SeaEnvironment) -> void:
 		environment.get_obstacles(), environment.get_points_of_interest(), random_seed,
 	)
 
+	_simulation.setup_visitors(visitors, first_visit_seconds, visit_interval_seconds, random_seed)
 	for child: Node in get_children():
 		child.queue_free()
 	_multimeshes.clear()
 	for species_index: int in species.size():
-		_build_species_instance(species_index)
+		_build_species_instance(species[species_index])
+	for visitor: FishSpecies in visitors:
+		_build_species_instance(visitor, true)
 	_upload()
 
 
@@ -54,6 +61,7 @@ static func create_material(sp: FishSpecies, ocean: OceanRoot) -> ShaderMaterial
 	material.set_shader_parameter("secondary_color", sp.secondary_color)
 	material.set_shader_parameter("stripe_count", sp.stripe_count)
 	material.set_shader_parameter("color_variation", sp.color_variation)
+	material.set_shader_parameter("vertical_tail", sp.vertical_tail)
 	material.set_shader_parameter("tail_amplitude", sp.tail_amplitude * sp.body_length)
 	ocean.register_ocean_material(material)
 	return material
@@ -148,14 +156,13 @@ func _set_selected(index: int) -> void:
 	_upload()
 
 
-func _build_species_instance(species_index: int) -> void:
-	var sp := species[species_index]
+func _build_species_instance(sp: FishSpecies, visitor: bool = false) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = false
 	multimesh.use_custom_data = true
 	multimesh.mesh = FishMeshBuilder.for_species(sp)
-	multimesh.instance_count = sp.count
+	multimesh.instance_count = 1 if visitor else sp.count
 	multimesh.custom_aabb = OceanBounds.get_aabb(0.5)
 
 	var material := create_material(sp, _ocean)
@@ -169,7 +176,15 @@ func _build_species_instance(species_index: int) -> void:
 
 
 func _upload() -> void:
-	for species_index: int in _multimeshes.size():
+	for index: int in visitors.size():
+		var batch := _multimeshes[species.size() + index]
+		var active := index == _simulation.visitor_index
+		batch.visible_instance_count = 1 if active else 0
+		if active:
+			var pose := Basis.looking_at(_simulation.visitor_direction).scaled(Vector3.ONE * _simulation.visitor_scale)
+			batch.set_instance_transform(0, Transform3D(pose, _simulation.visitor_position))
+			batch.set_instance_custom_data(0, Color(_simulation.visitor_phase, 0.5, 1.0, 0.0))
+	for species_index: int in species.size():
 		var sp := _simulation.species[species_index]
 		var multimesh := _multimeshes[species_index]
 		var range_info := _simulation.get_species_range(species_index)

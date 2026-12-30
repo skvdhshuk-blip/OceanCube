@@ -61,7 +61,14 @@ func _test_map() -> void:
 	for h: float in map.heights:
 		low = minf(low, h)
 		high = maxf(high, h)
-	_check(low >= settings.height_low - 0.0001 and high <= settings.height_high + 0.0001, "heights stay in the configured band (%.2f .. %.2f)" % [low, high])
+	_check(low >= settings.height_low - settings.basin_depth - 0.0001 and high <= settings.height_high + 0.0001, "heights stay in the configured band (%.2f .. %.2f)" % [low, high])
+	var deep := true
+	var basin_center := Vector2.ONE * settings.period * 0.25
+	for z: int in range(-16, 17):
+		for x: int in range(-16, 17):
+			deep = deep and map.height_at(basin_center + Vector2(x, z) / 8.0) < OceanBounds.FLOOR_HEIGHT
+	_check(deep, "a full cube of open water fits over the basin")
+	_check(map.height_at(Vector2.ZERO) > OceanBounds.FLOOR_HEIGHT, "the starting reef remains visible")
 	_check(high - low > 0.4, "the seabed has real relief (%.2f units between the lowest and the highest point)" % (high - low))
 
 	var period := settings.period

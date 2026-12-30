@@ -18,6 +18,7 @@ uniform vec3 secondary_color : source_color = vec3(1.0, 1.0, 1.0);
 uniform int stripe_count = 0;
 uniform float color_variation : hint_range(0.0, 1.0) = 0.3;
 // Sideways tail displacement at the tip, in model units (species length * fraction).
+uniform bool vertical_tail = false;
 uniform float tail_amplitude = 0.02;
 // Phase offset along the body: radians from nose to tail tip.
 uniform float body_wave = 5.0;
@@ -36,7 +37,8 @@ varying float v_selected;
 void vertex() {
 	float mask = UV.x;
 	float swing = sin(INSTANCE_CUSTOM.x - UV.y * body_wave);
-	VERTEX.x += swing * tail_amplitude * mask * INSTANCE_CUSTOM.z;
+	float beat = swing * tail_amplitude * mask * INSTANCE_CUSTOM.z;
+	VERTEX.xy += vertical_tail ? vec2(0.0, beat) : vec2(beat, 0.0);
 
 	vec3 world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_ocean_position = ocean_point_from_world(world_position);

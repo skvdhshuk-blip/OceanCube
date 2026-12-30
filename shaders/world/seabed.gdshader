@@ -54,6 +54,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Leave the opaque water shell visible where the reef falls below the cube.
+	if (v_ocean_position.y < ocean_bounds_min.y) {
+		discard;
+	}
 	vec3 normal = normalize(v_ocean_normal);
 	float t = clamp((v_height - height_low) / (height_high - height_low), 0.0, 1.0);
 	vec3 base = mix(low_color, high_color, t);
