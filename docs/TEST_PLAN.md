@@ -337,6 +337,39 @@ Phase 1 is **not complete** until these are checked by a person, ideally on an
 13. Folders for later phases (`assets/`, `shaders/`, `resources/`, …) are intentionally not
     created yet; the git repository is not initialised.
 
+## Fish CPU comparison and hidden-window GPU work
+
+Run in a separate window with the GPU ocean active. Set `SKILL` to the absolute
+path of a game-performance-optimization checkout containing `godot_probe.gd`.
+Use a fresh output filename and keep the window focused for the capture.
+
+```sh
+godot --headless --path . --import
+godot --path . --script "$SKILL/scripts/godot_probe.gd" -- \
+  --probe-scene=res://tests/performance/profile_fish.tscn --probe-focus \
+  --probe-frames=120 --probe-out="$PWD/fish-profile.json"
+python3 "$SKILL/scripts/summarize_frame_probe.py" fish-profile.json --warmup 20 --require-keep
+godot --path . res://tests/ocean/inspect_ocean_gpu.tscn
+```
+
+The optional scene runs two independent simulations alongside the normal game.
+Both receive the same seed, live waves and fixed 1/60 s step. The control always
+queries the surface. The candidate skips queries only where the lowest possible
+trough cannot affect steering or clamping. Each FFT phase alternates which copy
+runs first. A mismatch in positions, velocities, orientations, states or hard
+corrections invalidates the rest of the capture. Only the simulation step is timed.
+
+On an M5 Pro with Godot 4.7.1, Mobile and Metal, 100 focused pairs gave medians
+of 326 and 199 microseconds, with a paired median saving of 127 microseconds.
+The candidate was faster in 100 pairs. The scene adds both copies to each frame,
+so measure overall frame pacing separately in the normal game.
+
+With drawing disabled the clock still advances and the CPU uses the last FFT
+height field. The GPU check verifies that FFT submissions pause and resume.
+A local hidden-mode run observed zero dispatch batches over 12 ticks, down
+from 12, and normal updates after restoration. Windows D3D12, exported builds
+and battery life require separate measurements.
+
 ## FFT sea (ported from GodotOceanWaves)
 
 Supersedes the "no foam" limitation above. Run `tests/ocean/inspect_ocean_gpu.tscn` in a real window: it compares the CPU

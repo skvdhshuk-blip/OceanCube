@@ -94,6 +94,7 @@ func advance(delta: float) -> void:
 			_simulation.set_points_of_interest(_environment.get_points_of_interest())
 		# Every frame, also with a zero shift: that is how the simulation learns the boat has stopped.
 		_simulation.shift_scenery(_environment.consume_scenery_shift(), delta)
+	_simulation.minimum_surface_y = _waves.minimum_surface_y()
 	_simulation.step(delta)
 	# A fish that is caught or being pulled in cannot stay selected.
 	if _selected >= 0 and _simulation.alive[_selected] != FishSimulation.SWIMMING:

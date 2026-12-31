@@ -150,6 +150,13 @@ func _check_fft_parity(settings: WaveSettings, viewport: SubViewport, material: 
 		print("  info  %-9s |GPU - CPU| worst %s mean %s (largest value %s)" % [names[mode], String.num(worst, 6), String.num(mean, 6), String.num(largest, 4)])
 		_check(largest > 0.02, "FFT %s probe produced a real signal" % names[mode])
 		_check(mean < 0.002, "FFT %s: CPU copy follows the GPU (mean error below 0.002 units)" % names[mode])
+	var updates := waves.get_fft().update_count
+	RenderingServer.render_loop_enabled = false
+	waves.advance(0.2)
+	RenderingServer.render_loop_enabled = true
+	_check(waves.get_fft().update_count == updates and waves.simulation_time > 0.0, "hidden clock advances without an FFT dispatch")
+	waves.advance(0.2)
+	_check(waves.get_fft().update_count == updates + 1, "FFT resumes without replaying hidden updates")
 	waves.queue_free()
 
 

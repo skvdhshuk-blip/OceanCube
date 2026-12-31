@@ -124,8 +124,6 @@ func _test_scene() -> void:
 	print("\n[scene integration and simulation]")
 	var main := (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(main)
-	await get_tree().process_frame
-	await get_tree().process_frame
 
 	var ocean: OceanRoot = main.get_node("World/DioramaPivot/OceanRoot")
 	var pivot: Node3D = main.get_node("World/DioramaPivot")
@@ -134,9 +132,12 @@ func _test_scene() -> void:
 	var fish: FishManager = ocean.get_node("FishManager")
 	var camera: Camera3D = main.get_node("World/Camera3D")
 	var waves := ocean.get_wave_controller()
+	# Freeze before the first frame so startup time cannot change the 120 s replay.
 	waves.set_process(false)
 	fish.set_process(false)
 	(ocean.get_node("Boat") as Boat).set_process(false)
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 	_check(fish.get_fish_count() == 34, "the scene spawns 34 fish (%d)" % fish.get_fish_count())
 	_check(fish.get_child_count() == fish.species.size() + fish.visitors.size(), "one MultiMesh per school and visitor species")
@@ -281,16 +282,17 @@ func _test_scene() -> void:
 	var species_list := _load_species()
 	var terrain := props.get_terrain_height
 	var surface_flat := func(_p: Vector2) -> float: return OceanBounds.SURFACE_HEIGHT
-	var run := func(seed_value: int, fps: int) -> FishSimulation:
+	var run := func(seed_value: int, fps: int, lower_bound: float = -INF) -> FishSimulation:
 		var sim := FishSimulation.new()
 		sim.setup(species_list, terrain, surface_flat, obstacles, interest, seed_value)
+		sim.minimum_surface_y = lower_bound
 		for _i: int in int(10.0 * fps):
 			sim.step(1.0 / float(fps))
 		return sim
 	var a: FishSimulation = run.call(1, 60)
-	var b: FishSimulation = run.call(1, 60)
+	var b: FishSimulation = run.call(1, 60, OceanBounds.SURFACE_HEIGHT)
 	var c: FishSimulation = run.call(2, 60)
-	_check(a.positions == b.positions, "same seed, same result (deterministic)")
+	_check(a.positions == b.positions and a.velocities == b.velocities, "same seed, same motion with or without the surface bound")
 	_check(a.positions != c.positions, "different seed, different result")
 	var contained := true
 	for fps: int in [15, 60]:

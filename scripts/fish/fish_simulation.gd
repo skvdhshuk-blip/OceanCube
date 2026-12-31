@@ -88,6 +88,8 @@ var catch_target := Vector3.ZERO
 var hook_position := Vector3.ZERO
 ## Fish that were placed by the hard limits instead of by steering.
 var hard_corrections: int = 0
+## Guaranteed lower bound for the surface callback. Unknown surfaces always sample.
+var minimum_surface_y := -INF
 ## Fish that left through the downstream wall and came back at the upstream one (the water flowing past the cube).
 var recycled_count: int = 0
 
@@ -253,9 +255,17 @@ func step(delta: float) -> void:
 
 ## Lowest and highest allowed Y for fish [param index] at its current XZ.
 func get_vertical_limits(index: int, xz: Vector2) -> Vector2:
+	return _vertical_limits(index, xz, INF)
+
+
+## Steering only needs the exact ceiling when it can exert a force.
+func _vertical_limits(index: int, xz: Vector2, steering_y: float) -> Vector2:
 	var half_height := species[species_of[index]].get_half_height()
 	var clearance := species[species_of[index]].terrain_clearance
 	var floor_y := maxf(BOUNDS_MIN.y, _terrain_height.call(xz) + clearance + half_height)
+	var lowest := Vector2(floor_y, minf(BOUNDS_MAX.y, minimum_surface_y - SURFACE_CLEARANCE - half_height))
+	if lowest.y - steering_y >= VERTICAL_MARGIN:
+		return lowest
 	var ceiling_y := minf(BOUNDS_MAX.y, _surface_height.call(xz) - SURFACE_CLEARANCE - half_height)
 	return Vector2(floor_y, ceiling_y)
 
@@ -676,8 +686,8 @@ func _boundary_force(i: int, position: Vector3, heading: Vector3, sp: FishSpecie
 	# Seabed and water top, with a lookahead so fish turn before a rising bottom reaches them.
 	var here := Vector2(position.x, position.z)
 	var ahead := here + Vector2(heading.x, heading.z) * 0.4
-	var limits_here := get_vertical_limits(i, here)
-	var limits_ahead := get_vertical_limits(i, ahead)
+	var limits_here := _vertical_limits(i, here, position.y)
+	var limits_ahead := _vertical_limits(i, ahead, position.y)
 	# Turn across steep contours before a rising reef closes the water column.
 	if maxf(limits_here.x, limits_ahead.x) > position.y - 0.55:
 		var probe := here.lerp(ahead, 0.5)
@@ -868,7 +878,10 @@ func _enforce_hard_limits(i: int, point: Vector3) -> Vector3:
 	var half_height := sp.get_half_height()
 	var xz := Vector2(corrected.x, corrected.z)
 	var floor_y: float = _terrain_height.call(xz) + HARD_FLOOR_CLEARANCE + half_height
-	var ceiling_y: float = _surface_height.call(xz) - HARD_SURFACE_CLEARANCE - half_height
+	var ceiling_y := minimum_surface_y - HARD_SURFACE_CLEARANCE - half_height
+	# A rising floor can push even a deep fish up to the surface.
+	if maxf(corrected.y, floor_y) > ceiling_y:
+		ceiling_y = _surface_height.call(xz) - HARD_SURFACE_CLEARANCE - half_height
 	# A sliding cliff can close the water column at a wall. Re-enter from open water.
 	if floor_y > minf(BOUNDS_MAX.y, ceiling_y):
 		_respawn_fish(i)
