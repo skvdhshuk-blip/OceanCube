@@ -12,9 +12,9 @@ Legend: **PASS** = executed and verified. **PARTIAL** = part verified, part need
 
     godot --headless --path . res://tests/desktop/test_phase1.tscn
 
-Exit code 0 = pass. Last run: **72 checks, 0 failures** (the cube checks were removed in Phase 2; a few checks are
-skipped because the headless display server cannot report native window state; they are
-covered by 1.2).
+Exit code 0 means all checks passed. Phase 1 also scans production scripts for misplaced frame ordering,
+global render settings, desktop dependencies on game types and scene or clock access in simulation code.
+Failures print the file, line and suggested fix. Native window behavior is covered by 1.2.
 
 Covers: scene wiring, cube mesh (24 vertices, 12 triangles, six colors, clockwise
 winding), rotation direction, 360 degree and past-90 degree rotation (no clamp, no
@@ -233,14 +233,15 @@ for the rod and line over 24 orientations.
     godot --path . res://tests/world/inspect_seabed.tscn -- --out=C:/some/dir   (real window, ~40 s)
     godot --path . res://tests/world/inspect_chart.tscn -- --out=C:/some/dir    (real window, ~25 s)
 
-Headless suite, last run **40 checks, 0 failures**: the map is deterministic per seed, stays in its height band, has relief, repeats every
+The headless suite checks that the map is deterministic per seed, stays in its height band, has relief, repeats every
 period and has no seam; CPU sampling matches the GPU texel; props never overlap, stand on the ground and inside their band; the
 visibility query is the same one period further. Boat travel: no destination = no movement; one arrival; anchors within the arrival
 radius; top speed never exceeded; the scenery slides south when sailing north; the bow never turns faster than the turn rate and the
 boat hardly moves while pointing away; 15 / 30 / 60 / 144 FPS end within 0.003 units of each other; cancelling brakes to a stop. In the
 scene: the seabed is a child of the ocean, the old props are hidden, no obstacle sphere pokes out of a wall at 200 random places, the
-world a whole number of periods away looks identical, the scenery shift bookkeeping, a 120 s journey with the fish (0 hard
-corrections, fish stay in the water and above the seabed), the position is saved.
+world a whole number of periods away looks identical, and fish stay above the seabed on a 120 s journey. Two schools
+advance at different times and follow the same movement exactly once. Restoring a saved location must leave new fish
+near their spawn points, and the reef must follow the boat within the same frame when travel resumes.
 
 Real window (RTX 3080): at anchor two frames a second apart are identical (mean difference 0.0000, waves/fish/boat frozen), while sailing
 they differ (0.002), they are identical again after anchoring; 12 views (3 orientations x 4 places) show **no visible pixel outside the

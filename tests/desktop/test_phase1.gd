@@ -30,6 +30,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	_check(preload("res://tests/architecture/check_boundaries.gd").new().check(), "production scripts respect architecture boundaries")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS_PATH))
 	SettingsManager.settings_path = TEST_SETTINGS_PATH
 	SettingsManager.reload()

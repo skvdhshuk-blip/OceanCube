@@ -3,8 +3,8 @@ extends Node
 ## fish simulations on the same live height field. Only their CPU steps are timed.
 
 var _waves: WaveController
-var _reference := FishSimulation.new()
-var _candidate := FishSimulation.new()
+var _reference: FishSimulation
+var _candidate: FishSimulation
 var _last_update := 0
 var _old_first := {}
 var _metrics := {}
@@ -24,20 +24,14 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	var fish: FishManager = ocean.get_node("FishManager")
-	var bed: Seabed = ocean.get_node("Seabed")
-	var surface := func(point: Vector2) -> float:
-		return OceanBounds.SURFACE_HEIGHT + _waves.sample_height_approximate(point)
-	for sim: FishSimulation in [_reference, _candidate]:
-		sim.setup(fish.species, bed.get_terrain_height, surface, bed.get_obstacles(), bed.get_points_of_interest(), fish.random_seed)
-		sim.setup_visitors(fish.visitors, fish.first_visit_seconds, fish.visit_interval_seconds, fish.random_seed)
-	process_priority = 30
+	_reference = fish.create_simulation()
+	_candidate = fish.create_simulation()
+	process_priority = fish.process_priority + 1
 
 
 func _step(sim: FishSimulation) -> int:
 	var start := Time.get_ticks_usec()
-	if sim == _candidate:
-		sim.minimum_surface_y = _waves.minimum_surface_y()
-	sim.step(1.0 / 60.0)
+	sim.step(1.0 / 60.0, _waves.minimum_surface_y() if sim == _candidate else -INF)
 	return Time.get_ticks_usec() - start
 
 
