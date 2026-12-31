@@ -12,9 +12,11 @@ Legend: **PASS** = executed and verified. **PARTIAL** = part verified, part need
 
     godot --headless --path . res://tests/desktop/test_phase1.tscn
 
-Exit code 0 means all checks passed. Phase 1 also scans production scripts for misplaced frame ordering,
+Exit code 0 means all checks passed. Phase 1 scans production scripts for misplaced frame ordering,
 global render settings, desktop dependencies on game types and scene or clock access in simulation code.
-Failures print the file, line and suggested fix. Native window behavior is covered by 1.2.
+It also checks that test roots extend `res://tests/isolated_scene.gd` so each process gets temporary
+settings. Only the explicit `--persist=write` and `--persist=read` window checks share `user://inspect_window_layout.cfg`.
+Failures identify the file and a fix. Native window behavior is covered by 1.2.
 
 Covers: scene wiring, cube mesh (24 vertices, 12 triangles, six colors, clockwise
 winding), rotation direction, 360 degree and past-90 degree rotation (no clamp, no

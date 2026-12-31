@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/isolated_scene.gd"
 ## Real-window GPU checks for Phase 2 (NOT headless; opens a window for ~20 s).
 ##
 ##   godot --path . res://tests/ocean/inspect_ocean_gpu.tscn -- --out=C:/some/dir
@@ -34,15 +34,12 @@ func _run() -> void:
 	if not output_dir.ends_with("/"):
 		output_dir += "/"
 
-	SettingsManager.settings_path = "user://test_settings.cfg"
-	SettingsManager.reload()
 	SettingsManager.set_value("debug", "overlay_visible", false)
 
 	print("--- renderer: %s / %s ---" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()])
 	await _check_gpu_cpu_parity()
 	await _render_views(output_dir)
 
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_settings.cfg"))
 	print("RESULT: %d failures" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 

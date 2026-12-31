@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/isolated_scene.gd"
 ## Headless logic tests for the fishing game: catching and respawning fish, the boat's hold,
 ## the automatic fishing timer, the boat panel (double click) and saving.
 ##
@@ -18,7 +18,6 @@ const SPECIES_PATHS := [
 	"res://resources/fish/spotted_puffer.tres",
 	"res://resources/fish/silver_needlefish.tres",
 ]
-const TEST_SETTINGS := "user://test_settings.cfg"
 
 var _checks: int = 0
 var _failures: int = 0
@@ -38,10 +37,6 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _run() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
-	SettingsManager.settings_path = TEST_SETTINGS
-	SettingsManager.reload()
-
 	_test_catching()
 	_test_catch_animation()
 	_test_fishing_simulation()
@@ -49,7 +44,6 @@ func _run() -> void:
 	_test_deck_slots()
 	await _test_scene()
 
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))
 	print("\nRESULT: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 

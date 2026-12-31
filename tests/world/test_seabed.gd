@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/isolated_scene.gd"
 ## Headless logic tests for the procedural seabed and the boat's journey.
 ##
 ##   godot --headless --path . res://tests/world/test_seabed.tscn
@@ -24,17 +24,11 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _run() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_settings.cfg"))
-	SettingsManager.settings_path = "user://test_settings.cfg"
-	SettingsManager.reload()
-
 	_test_map()
 	_test_travel()
 	await _test_scene()
 	await _test_restored_center()
-	SettingsManager.flush()
 
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_settings.cfg"))
 	print("\nRESULT: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 

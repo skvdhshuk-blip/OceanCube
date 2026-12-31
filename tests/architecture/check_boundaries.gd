@@ -1,6 +1,7 @@
 extends RefCounted
-## Source checks run by the existing Phase 1 suite, without loading the game.
+## Source and test scene checks run by Phase 1 before starting the game.
 
+const ISOLATED_SCENE := preload("res://tests/isolated_scene.gd")
 const MODELS := [
 	"boat_hold.gd", "boat_travel.gd", "buoyancy_solver.gd", "daylight_model.gd",
 	"fish_habitat.gd", "popup_placement.gd", "reef_navigator.gd", "seabed_map.gd", "wave_sampler.gd",
@@ -37,6 +38,7 @@ func check() -> bool:
 	_desktop_dependencies = RegEx.create_from_string(r"\b(%s)\b" % "|".join(world))
 	_scene_dependencies = RegEx.create_from_string(r"\b(%s)\b" % "|".join(scene))
 	_check_directory("res://scripts")
+	_check_directory("res://tests")
 	return _failures == 0
 
 
@@ -44,8 +46,23 @@ func _check_directory(directory: String) -> void:
 	for name: String in DirAccess.get_directories_at(directory):
 		_check_directory(directory.path_join(name))
 	for name: String in DirAccess.get_files_at(directory):
-		if name.ends_with(".gd"):
-			_check_file(directory.path_join(name))
+		var path := directory.path_join(name)
+		if path.begins_with("res://tests/"):
+			if name.ends_with(".tscn"):
+				_check_test_scene(path)
+		elif name.ends_with(".gd"):
+			_check_file(path)
+
+
+func _check_test_scene(path: String) -> void:
+	var scene := load(path) as PackedScene
+	if scene == null:
+		_fail(path, "Fix the test scene so Phase 1 can load it.")
+		return
+	var root := scene.instantiate()
+	if not root is ISOLATED_SCENE:
+		_fail(path, 'Extend "res://tests/isolated_scene.gd" on the test root to protect player settings.')
+	root.free()
 
 
 func _check_file(path: String) -> void:

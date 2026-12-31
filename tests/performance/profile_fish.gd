@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/isolated_scene.gd"
 ## Optional real-window benchmark. The game runs normally, plus two independent
 ## fish simulations on the same live height field. Only their CPU steps are timed.
 
@@ -12,8 +12,6 @@ var _matched := true
 
 
 func _ready() -> void:
-	SettingsManager.settings_path = "user://profile_fish.cfg"
-	SettingsManager.reload()
 	var game := (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	add_child(game)
 	(game.get_node("PerformanceController") as PerformanceController).set_showcase(true)
