@@ -152,6 +152,7 @@ func _render_scene(output_dir: String) -> void:
 		{"name": "from below", "q": Quaternion.from_euler(Vector3(deg_to_rad(-60.0), deg_to_rad(20.0), 0.0))},
 		{"name": "upside down", "q": Quaternion.from_euler(Vector3(deg_to_rad(180.0), deg_to_rad(40.0), 0.0))},
 		{"name": "roll 90", "q": Quaternion.from_euler(Vector3(deg_to_rad(20.0), deg_to_rad(-35.0), deg_to_rad(90.0)))},
+		{"name": "Snell oblique", "q": Quaternion.from_euler(Vector3(deg_to_rad(-64.0), deg_to_rad(15.0), 0.0)), "full": "snell_oblique.png"},
 		{"name": "bottom-up", "q": Quaternion.from_euler(Vector3(deg_to_rad(-90.0), 0.0, 0.0))},
 		{"name": "default +3 s", "q": default_q, "wait": 3.0},
 		{"name": "floor close-up", "q": Quaternion.from_euler(Vector3(deg_to_rad(55.0), deg_to_rad(-20.0), 0.0)), "zoom": 4.2, "full": "underwater_floor_closeup.png"},
@@ -161,11 +162,21 @@ func _render_scene(output_dir: String) -> void:
 		{"name": "dbg boundary mask", "q": default_q, "debug": 10},
 	]
 
+	# Check the underside in open water so the seabed does not block the sky.
+	var travel: TravelSystem = main.get_node("GameSystem/TravelSystem")
+	var original_position := travel.travel.position
+	var seabed: Seabed = ocean.get_node("Seabed")
+	var daylight: DaylightSystem = main.get_node("DaylightSystem")
 	var sheet_rows := ceili(float(views.size()) / COLUMNS)
 	var sheet := Image.create_empty(TILE * COLUMNS, TILE * sheet_rows, false, Image.FORMAT_RGBA8)
 	sheet.fill(Color(0.45, 0.45, 0.5, 1.0))
 	var index := 0
 	for view: Dictionary in views:
+		if view["name"] == "Snell oblique":
+			travel.travel.position = Vector2(8, 8)
+			seabed.set_center(travel.travel.position)
+			seabed.consume_scenery_shift()
+			daylight.set_hour_override(12.0)
 		rotation.set_orientation(view["q"])
 		ocean.set_debug_mode(view.get("debug", 0))
 		CameraZoom.set_size(camera, view.get("zoom", 7.5))
@@ -177,6 +188,22 @@ func _render_scene(output_dir: String) -> void:
 		# A zoomed-in view has no outside left in the frame, so only the center is checked.
 		var outside_ok := view.has("zoom") or frame.get_pixel(2, 2).a < 0.01
 		_check(outside_ok and center.a > 0.99, "%s: transparent outside, opaque inside" % view["name"])
+		if view["name"] == "bottom-up":
+			frame.save_png(output_dir + "snell_window.png")
+			# Compare two rings on the far cap, avoiding the boat in the center.
+			var inner := 0.0
+			var outer := 0.0
+			var radius := frame.get_width() * 0.22
+			for sample: int in 96:
+				var direction := Vector2.from_angle(TAU * sample / 96.0)
+				var origin := Vector2(frame.get_size()) * 0.5
+				inner += frame.get_pixelv(Vector2i(origin + direction * radius * 0.34)).get_luminance()
+				outer += frame.get_pixelv(Vector2i(origin + direction * radius * 0.88)).get_luminance()
+			_check(inner > outer * 1.15, "Snell window transmits more sky near its axis than beyond the critical angle")
+			travel.travel.position = original_position
+			seabed.set_center(original_position)
+			seabed.consume_scenery_shift()
+			daylight.set_hour_override(-1.0)
 		if view.has("full"):
 			frame.save_png(output_dir + str(view["full"]))
 		frame.resize(TILE, TILE, Image.INTERPOLATE_LANCZOS)

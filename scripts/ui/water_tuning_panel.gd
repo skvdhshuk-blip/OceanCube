@@ -160,6 +160,9 @@ func _build() -> void:
 	_surface_color("sky_color", "Sky horizon color")
 	_surface_color("sky_zenith_color", "Sky zenith color")
 
+	_surface_slider("snell_eye_depth", "Snell window depth", 0.5, 3.0)
+	_surface_slider("water_ior", "Water refractive index", 1.01, 1.6)
+
 	_header("Gerstner fallback")
 	_resource_slider(settings, "choppiness", "gerstner_choppiness", "Choppiness", 0.0, 3.0)
 	_resource_slider(settings, "edge_fade", "wall_edge_fade", "Wall fade width (both)", 0.1, 2.0)

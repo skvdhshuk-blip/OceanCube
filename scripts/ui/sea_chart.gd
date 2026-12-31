@@ -21,7 +21,8 @@ const MAX_RANGE := 36.0
 const DEEP := Color("051632")
 const MID := Color("14688a")
 const SHALLOW := Color("3db8b0")
-const SAND := Color("e5d99d")
+const SAND := Color("71dcca")
+const LAND := Color("99613a")
 const BORDER := Color("28506a")
 const BOAT_COLOR := Color("fff2c4")
 const ROUTE_COLOR := Color("ffd166")
@@ -183,7 +184,14 @@ func _draw_route(scale_px: float) -> void:
 		return
 	var target := to_screen(_travel.travel.destination)
 	var from := size * 0.5
-	draw_dashed_line(from, target, ROUTE_COLOR, 2.0, 8.0, true, true)
+	var journey := _travel.travel
+	for i: int in range(journey.leg, journey.route.size()):
+		var point := to_screen(journey.route[i])
+		if not from.is_equal_approx(point):
+			draw_dashed_line(from, point, ROUTE_COLOR, 2.0, 8.0, true, true)
+		if i < journey.route.size() - 1:
+			draw_circle(point, 2.5, ROUTE_COLOR)
+		from = point
 	_draw_flag(target, ROUTE_COLOR, scale_px)
 	if interactive:
 		var distance := _travel.travel.get_distance_to_destination()
@@ -234,7 +242,7 @@ func _draw_boat(center: Vector2) -> void:
 
 ## Depth in ocean units below mean sea level, independent of passing waves.
 func depth_at(world_point: Vector2) -> float:
-	return OceanBounds.SURFACE_HEIGHT - _map.height_at(world_point)
+	return maxf(0.0, OceanBounds.SURFACE_HEIGHT - _map.height_at(world_point))
 
 
 func _draw_hover() -> void:
@@ -246,7 +254,9 @@ func _draw_hover() -> void:
 	draw_line(_hover + Vector2(10.0, 0.0), _hover + Vector2(3.0, 0.0), Color(1.0, 1.0, 1.0, 0.8), 1.5)
 	var distance := world_point.distance_to(_travel.get_position())
 	var eta := _format_time(_travel.travel.estimate_seconds(distance))
-	_draw_tag(_hover + Vector2(14, 24), "Depth %.2f u  ?  %.1f u away  ?  %s" % [depth_at(world_point), distance, eta])
+	var depth := depth_at(world_point)
+	var label := "Exposed reef" if depth <= 0.0 else "Depth %.2f u" % depth
+	_draw_tag(_hover + Vector2(14, 24), "%s   |   %.1f u away   |   %s" % [label, distance, eta])
 
 
 func _draw_compass() -> void:
@@ -260,15 +270,16 @@ func _draw_compass() -> void:
 func _draw_legend() -> void:
 	var font := BoatUIStyle.font_body()
 	var at := Vector2(14.0, size.y - 26.0)
-	draw_rect(Rect2(at - Vector2(6.0, 6.0), Vector2(190.0, 32.0)), Color("041625", 0.75))
+	draw_rect(Rect2(at - Vector2(6.0, 6.0), Vector2(242.0, 32.0)), Color("041625", 0.75))
 	for i: int in 48:
 		var t := float(i) / 47.0
-		var color := _depth_color(lerpf(_map.settings.height_low - _map.settings.basin_depth, _map.settings.height_high, t), _map.settings)
+		var color := _depth_color(lerpf(_map.settings.height_low - _map.settings.basin_depth, OceanBounds.SURFACE_HEIGHT, t), _map.settings)
 		draw_rect(Rect2(at + Vector2(i * 1.6, 0.0), Vector2(1.7, 7.0)), color)
 	var deepest := OceanBounds.SURFACE_HEIGHT - _map.settings.height_low + _map.settings.basin_depth
-	var shallowest := OceanBounds.SURFACE_HEIGHT - _map.settings.height_high
 	draw_string(font, at + Vector2(0, 19), "%.1f u" % deepest, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("d3e5ef"))
-	draw_string(font, at + Vector2(47, 19), "%.1f u" % shallowest, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("d3e5ef"))
+	draw_string(font, at + Vector2(47, 19), "0 u", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("d3e5ef"))
+	draw_rect(Rect2(at + Vector2(184, 0), Vector2(8, 8)), LAND)
+	draw_string(font, at + Vector2(196, 8), "Land", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("d3e5ef"))
 	draw_circle(at + Vector2(98.0, 3.0), 3.0, Color("7c7f8c").lightened(0.2))
 	draw_string(font, at + Vector2(105.0, 7.0), "rock", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, Color("9fb8cb"))
 	draw_circle(at + Vector2(140.0, 3.0), 3.0, Color("ff6b6b").lightened(0.2))
@@ -294,6 +305,10 @@ static func _format_time(seconds: float) -> String:
 
 ## Reserve dark blues for terrain below the cube and turquoise for visible reef.
 static func _depth_color(h: float, settings: SeabedSettings) -> Color:
+	if h >= OceanBounds.SURFACE_HEIGHT:
+		return LAND
+	if h > settings.height_high:
+		return SAND.lerp(Color("d4fff0"), inverse_lerp(settings.height_high, OceanBounds.SURFACE_HEIGHT, h))
 	var floor_y := OceanBounds.FLOOR_HEIGHT
 	if h < floor_y:
 		var span := maxf(floor_y - settings.height_low + settings.basin_depth, 0.001)
@@ -316,7 +331,7 @@ static func _get_texture(map: SeabedMap) -> ImageTexture:
 			var color := _depth_color(h, map.settings)
 			# Light from the north-west.
 			var shade := (map.heights[posmod(y - 1, n) * n + posmod(x - 1, n)] - map.heights[posmod(y + 1, n) * n + posmod(x + 1, n)]) * 5.0
-			var factor := clampf(1.0 + shade, 0.7, 1.3)
+			var factor := 1.0 if h >= OceanBounds.SURFACE_HEIGHT else clampf(1.0 + shade, 0.78, 1.12)
 			image.set_pixel(x, y, Color(minf(color.r * factor, 1.0), minf(color.g * factor, 1.0), minf(color.b * factor, 1.0)))
 	_texture = ImageTexture.create_from_image(image)
 	_texture_map = map

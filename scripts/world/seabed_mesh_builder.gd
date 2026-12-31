@@ -67,7 +67,20 @@ static func create_terrain(half_size: float, cells: int, floor_y: float) -> Arra
 	return mesh
 
 
-## Unit mesh of a prop kind, centered on its origin (it spans +-prop_height/2 vertically).
+## Extract the shared mesh once per kind. GLB transforms are baked in Blender.
+static func mesh_for_kind(kind: SeabedPropKind) -> Mesh:
+	if kind.model == null:
+		return create_prop_mesh(kind.shape)
+	var root := kind.model.instantiate()
+	var instance := root as MeshInstance3D
+	if instance == null:
+		instance = root.find_child("*", true, false) as MeshInstance3D
+	var result := instance.mesh
+	root.free()
+	return result
+
+
+## Unit mesh of a prop kind, centered on its origin.
 static func create_prop_mesh(shape: SeabedPropKind.Shape) -> Mesh:
 	match shape:
 		SeabedPropKind.Shape.CORAL:
@@ -89,23 +102,3 @@ static func create_prop_mesh(shape: SeabedPropKind.Shape) -> Mesh:
 	rock.radial_segments = 20
 	rock.rings = 10
 	return rock
-
-
-## Height of the unit mesh (before the instance scale).
-static func prop_height(shape: SeabedPropKind.Shape) -> float:
-	match shape:
-		SeabedPropKind.Shape.CORAL:
-			return 0.8
-		SeabedPropKind.Shape.KELP:
-			return 1.0
-	return 0.42
-
-
-## Radius of the bounding sphere fish steer around, for scale 1. 0 = fish swim through it (kelp).
-static func prop_obstacle_radius(shape: SeabedPropKind.Shape) -> float:
-	match shape:
-		SeabedPropKind.Shape.CORAL:
-			return 0.36
-		SeabedPropKind.Shape.KELP:
-			return 0.0
-	return 0.3

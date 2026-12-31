@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/fish/fish_species.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/fish/spotted_puffer.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Spotted puffer"
+model = ExtResource("2")
+count = 1
+behavior = 1
+rarity = 3
+weight_kg = 1.46
+body_length = 0.3
+height_ratio = 0.48
+width_ratio = 0.39
+primary_color = Color(0.937, 0.667, 0.275, 1)
+cruise_speed = 0.23
+max_speed = 0.37
+depth_min = -0.85
+depth_max = 1.0
+tail_frequency = 7.76
+tail_amplitude = 0.061

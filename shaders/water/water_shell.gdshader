@@ -17,6 +17,10 @@ render_mode unshaded, cull_front;
 #include "res://shaders/includes/waves.gdshaderinc"
 #include "res://shaders/includes/underwater.gdshaderinc"
 
+#include "res://shaders/includes/surface_detail.gdshaderinc"
+#include "res://shaders/includes/snell_window.gdshaderinc"
+
+varying vec2 v_rest_xz;
 uniform bool is_surface = false;
 
 varying vec3 v_ocean_position;
@@ -27,6 +31,7 @@ void vertex() {
 	vec3 offset;
 	vec3 wave_normal;
 	float jacobian;
+	v_rest_xz = VERTEX.xz;
 	evaluate_ocean_surface(VERTEX.xz, offset, wave_normal, jacobian);
 
 	vec3 normal = is_surface ? wave_normal : NORMAL;
@@ -53,6 +58,17 @@ void fragment() {
 	vec3 transmission = water_transmission(ocean_absorption, optical_distance) * depth_visibility(depth);
 	vec3 color = backdrop * transmission + ocean_water_color(depth) * (vec3(1.0) - transmission);
 
+	// Continue the dark reflected water down the upper walls, fading into the column.
+	float upward = smoothstep(0.0, 0.3, -view_dir.y);
+	if (is_surface && upward > 0.0) {
+		vec3 window_color = snell_window(p, view_dir, -inward, v_rest_xz, optical_distance);
+		vec2 inset = ocean_bounds_max.xz - abs(p.xz);
+		float edge = smoothstep(0.0, 0.32, min(inset.x, inset.y));
+		vec3 deep = ocean_water_color(0.84);
+		color = mix(color, mix(deep, window_color, edge), upward);
+	} else if (!is_surface && upward > 0.0) {
+		color = mix(color, ocean_water_color(0.84), upward * (1.0 - smoothstep(0.0, 0.92, depth)));
+	}
 	color = night_water(color) + lantern_scatter(p, view_dir, optical_distance);
 
 	if (debug_mode == 7) {

@@ -33,6 +33,7 @@ func _run() -> void:
 
 	SettingsManager.settings_path = "user://test_settings.cfg"
 	SettingsManager.reload()
+	SettingsManager.set_value("game", "travel", {})
 	SettingsManager.set_value("debug", "overlay_visible", false)
 	SettingsManager.set_value("game", "hold", {})
 
@@ -96,6 +97,8 @@ func _run() -> void:
 	var chart := chart_panel.get_chart()
 	var floor_depth := OceanBounds.SURFACE_HEIGHT - OceanBounds.FLOOR_HEIGHT
 	_check(minimap.depth_at(Vector2.ZERO) < floor_depth, "the starting reef is within the cube")
+	var rock := Vector2(-1.53, -1.06)
+	_check(chart.depth_at(rock) == 0.0 and minimap.depth_at(rock) == 0.0, "exposed peaks have zero water depth on both charts")
 	var basin := Vector2(8, 8)
 	_check(chart.depth_at(basin) > floor_depth, "the chart measures depths below the cube")
 	_check(is_equal_approx(chart.depth_at(basin), minimap.depth_at(basin)), "both charts agree on depth")
@@ -113,6 +116,16 @@ func _run() -> void:
 	_check(travel.travel.is_moving(), "the boat is sailing after a few seconds (speed %.3f)" % travel.travel.speed)
 	_save(chart_popup, output_dir + "chart_sailing.png")
 	_save(boat_popup, output_dir + "chart_boat_panel_sailing.png")
+
+	# Replace a moving boat's order with a click on the far side of the starting reef.
+	var beyond := Vector2(-4.5, -3.1)
+	click.position = chart.to_screen(beyond)
+	chart._gui_input(click)
+	_check(travel.travel.route.size() > 1 and travel.travel.destination.is_equal_approx(beyond), "chart click routes around the reef and keeps the far flag")
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	_save(chart_popup, output_dir + "chart_detour.png")
+	_save(boat_popup, output_dir + "minimap_detour.png")
 
 	# A right click anchors it.
 	var right_click := InputEventMouseButton.new()

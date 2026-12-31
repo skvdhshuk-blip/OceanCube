@@ -31,10 +31,13 @@ func _run() -> void:
 
 	SettingsManager.settings_path = "user://test_settings.cfg"
 	SettingsManager.reload()
+	SettingsManager.set_value("game", "travel", {})
 	SettingsManager.set_value("debug", "overlay_visible", false)
 
 	var main := (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(main)
+	# The pixel difference threshold assumes daylight, independent of the local clock.
+	(main.get_node("DaylightSystem") as DaylightSystem).set_hour_override(12.0)
 	for _i: int in 20:
 		await get_tree().process_frame
 

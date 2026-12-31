@@ -164,6 +164,14 @@ func _step_visitor(delta: float) -> void:
 	visitor_position += visitor_direction * sp.cruise_speed * delta
 	visitor_phase += sp.tail_frequency * delta
 	var clearance := edge - maxf(absf(visitor_position.x), absf(visitor_position.z))
+	if _terrain_height.is_valid():
+		# Large visitors leave at the reef edge just as they do at the cube walls.
+		var probe := visitor_position
+		for sample: int in 5:
+			if _terrain_height.call(Vector2(probe.x, probe.z)) > probe.y - sp.get_half_height():
+				clearance = minf(clearance, sample * sp.body_length * 0.16)
+				break
+			probe += visitor_direction * sp.body_length * 0.16
 	visitor_scale = clampf(clearance / (sp.body_length * 0.55), 0.0, 1.0)
 	if clearance <= 0.0 and delta > 0.0:
 		visitor_index = -1
@@ -474,7 +482,8 @@ func _respawn_fish(i: int, forced_edge: int = -1) -> void:
 	for _attempt: int in 20:
 		var band := _random_point_in_band(sp, 0.2)
 		var drawn := _rng.randi() % 4
-		match drawn if forced_edge < 0 else forced_edge:
+		# If an entire incoming edge is rock, search the other edges too.
+		match drawn if forced_edge < 0 or _attempt >= 10 else forced_edge:
 			0:
 				point = Vector3(BOUNDS_MIN.x + EDGE_INSET, band.y, band.z)
 				inward = Vector3.RIGHT
@@ -515,6 +524,8 @@ func _random_point_in_band(sp: FishSpecies, inset: float) -> Vector3:
 
 func _is_free(point: Vector3, sp: FishSpecies) -> bool:
 	var margin := sp.body_length * 0.5 + OBSTACLE_PADDING
+	if _terrain_height.call(Vector2(point.x, point.z)) + margin > point.y:
+		return false
 	for k: int in _obstacle_radii.size():
 		if point.distance_to(_obstacle_centers[k]) < _obstacle_radii[k] + margin:
 			return false
@@ -623,16 +634,31 @@ func _pick_target(i: int, sp: FishSpecies) -> void:
 	var choice := _rng.randi() % _interest.size()
 	if choice == _last_interest[i] and _interest.size() > 1:
 		choice = (choice + 1) % _interest.size()
-	_last_interest[i] = choice
-	var spot := _interest[choice]
 	var angle := _rng.randf() * TAU
-	var offset := Vector3(cos(angle), 0.0, sin(angle)) * (spot.w + 0.25)
-	var target := Vector3(spot.x, spot.y + _rng.randf_range(-0.15, 0.35), spot.z) + offset
-	var limits := get_vertical_limits(i, Vector2(target.x, target.z))
-	target.x = clampf(target.x, BOUNDS_MIN.x + 0.1, BOUNDS_MAX.x - 0.1)
-	target.z = clampf(target.z, BOUNDS_MIN.z + 0.1, BOUNDS_MAX.z - 0.1)
-	target.y = clampf(target.y, limits.x + 0.05, maxf(limits.x + 0.05, limits.y - 0.05))
-	targets[i] = target
+	var rise := _rng.randf_range(-0.15, 0.35)
+	# On a cliff the far side of a colony can be inside solid rock. Search
+	# around its perimeter for open water within the species' swimming band.
+	for attempt: int in mini(4, _interest.size()):
+		var index := (choice + attempt) % _interest.size()
+		var spot := _interest[index]
+		for side: int in 8:
+			var direction := Vector2.from_angle(angle + side * TAU / 8.0)
+			var xz := Vector2(spot.x, spot.z) + direction * (spot.w + 0.32)
+			if absf(xz.x) > BOUNDS_MAX.x - WALL_MARGIN or absf(xz.y) > BOUNDS_MAX.z - WALL_MARGIN:
+				continue
+			var limits := get_vertical_limits(i, xz)
+			var low := maxf(limits.x + VERTICAL_MARGIN, sp.depth_min)
+			var high := minf(limits.y - VERTICAL_MARGIN, sp.depth_max)
+			if low > high:
+				continue
+			var target := Vector3(xz.x, clampf(spot.y + rise, low, high), xz.y)
+			if _is_free(target, sp):
+				_last_interest[i] = index
+				targets[i] = target
+				return
+	# Retry while roaming instead of counting an inaccessible reef as a visit.
+	states[i] = State.ROAM
+	_timers[i] = 1.0
 
 
 # ---------------------------------------------------------------- steering terms
@@ -652,6 +678,20 @@ func _boundary_force(i: int, position: Vector3, heading: Vector3, sp: FishSpecie
 	var ahead := here + Vector2(heading.x, heading.z) * 0.4
 	var limits_here := get_vertical_limits(i, here)
 	var limits_ahead := get_vertical_limits(i, ahead)
+	# Turn across steep contours before a rising reef closes the water column.
+	if maxf(limits_here.x, limits_ahead.x) > position.y - 0.55:
+		var probe := here.lerp(ahead, 0.5)
+		var dx := Vector2(0.24, 0.0)
+		var dz := Vector2(0.0, 0.24)
+		var downhill := Vector3(
+			_terrain_height.call(probe - dx) - _terrain_height.call(probe + dx), 0.0,
+			_terrain_height.call(probe - dz) - _terrain_height.call(probe + dz))
+		# Do not let a diagonal slope steer a school into a closed side wall.
+		if downhill.x * force.x < 0.0:
+			downhill.x *= 1.0 - minf(absf(force.x), 1.0)
+		if downhill.z * force.z < 0.0:
+			downhill.z *= 1.0 - minf(absf(force.z), 1.0)
+		force += downhill.limit_length(1.0) * 2.0
 	var floor_y := maxf(limits_here.x, limits_ahead.x)
 	var ceiling_y := minf(limits_here.y, limits_ahead.y)
 	force.y = _wall_push(position.y - floor_y, ceiling_y - position.y, VERTICAL_MARGIN)
@@ -829,7 +869,11 @@ func _enforce_hard_limits(i: int, point: Vector3) -> Vector3:
 	var xz := Vector2(corrected.x, corrected.z)
 	var floor_y: float = _terrain_height.call(xz) + HARD_FLOOR_CLEARANCE + half_height
 	var ceiling_y: float = _surface_height.call(xz) - HARD_SURFACE_CLEARANCE - half_height
-	corrected.y = clampf(corrected.y, floor_y, maxf(floor_y, ceiling_y))
+	# A sliding cliff can close the water column at a wall. Re-enter from open water.
+	if floor_y > minf(BOUNDS_MAX.y, ceiling_y):
+		_respawn_fish(i)
+		return positions[i]
+	corrected.y = clampf(corrected.y, floor_y, ceiling_y)
 	for k: int in _obstacle_radii.size():
 		var center := _obstacle_centers[k]
 		var away := corrected - center

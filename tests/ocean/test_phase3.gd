@@ -94,6 +94,13 @@ func _test_scene() -> void:
 		all_at_origin = all_at_origin and (ocean.get_node(node_name) as Node3D).transform.is_equal_approx(Transform3D.IDENTITY)
 	_check(all_at_origin, "all four water mesh nodes sit exactly at the ocean origin (no stray offset)")
 	var shell := ocean.get_node("ShellSurface").material_override as ShaderMaterial
+	_check(is_equal_approx(shell.get_shader_parameter("water_ior"), ocean.configuration.water_ior), "Snell window receives the configured index")
+	ocean.set_surface_parameter("snell_eye_depth", 1.5)
+	_check(is_equal_approx(ocean.get_surface_parameter("snell_eye_depth"), 1.5), "the tuning panel can adjust the virtual eye depth")
+	ocean.set_surface_parameter("snell_eye_depth", ocean.configuration.snell_eye_depth)
+	ocean.set_surface_parameter("reflection_detail", 0.55)
+	_check(is_equal_approx(shell.get_shader_parameter("reflection_detail"), 0.55), "the underside follows live wave detail changes")
+	ocean.set_surface_parameter("reflection_detail", ocean.configuration.reflection_detail)
 	var shell_walls := ocean.get_node("ShellWalls").material_override as ShaderMaterial
 	_check(shell.get_shader_parameter("is_surface") == true and shell_walls.get_shader_parameter("is_surface") == false, "shell materials know which mesh they draw")
 	_check(ocean.get_node("ShellSurface").mesh == ocean.get_node("WaterSurface").mesh, "shell reuses the near-boundary mesh (topology generated once)")

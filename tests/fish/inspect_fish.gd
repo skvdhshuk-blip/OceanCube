@@ -40,6 +40,7 @@ func _run() -> void:
 
 	var main := (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(main)
+	(main.get_node("DaylightSystem") as DaylightSystem).set_hour_override(12.0)
 	for _i: int in 20:
 		await get_tree().process_frame
 
@@ -59,7 +60,7 @@ func _run() -> void:
 	fish.advance(0.016)
 	var upload_ok := true
 	var data_ok := true
-	for species_index: int in 3:
+	for species_index: int in fish.species.size():
 		var multimesh := (fish.get_child(species_index) as MultiMeshInstance3D).multimesh
 		var range_info := simulation.get_species_range(species_index)
 		for k: int in range_info.y:
@@ -132,6 +133,22 @@ func _run() -> void:
 		sheet.blend_rect(frame, Rect2i(0, 0, TILE, TILE), Vector2i((index % COLUMNS) * TILE, (index / COLUMNS) * TILE))
 		index += 1
 	fish.clear_selection()
+	# Capture the new catchable species in profile for inspection.
+	for k: int in range(3, fish.species.size()):
+		var kind := fish.species[k]
+		var first := simulation.get_species_range(k).x
+		var old_position := simulation.positions[first]
+		var old_orientation := simulation.orientations[first]
+		simulation.positions[first] = Vector3(0, 0.6, 0)
+		simulation.orientations[first] = Quaternion(Basis.looking_at(Vector3.RIGHT, Vector3.UP))
+		pivot.position = -(pivot.basis * simulation.positions[first])
+		CameraZoom.set_size(camera, kind.body_length * 1.65)
+		fish.advance(0.0)
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		window.get_texture().get_image().save_png(output_dir + "species_" + kind.display_name + ".png")
+		simulation.positions[first] = old_position
+		simulation.orientations[first] = old_orientation
 	# Isolate each visitor at full scale to check geometry, colors and pose.
 	for k: int in fish.visitors.size():
 		var kind := fish.visitors[k]

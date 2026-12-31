@@ -115,14 +115,15 @@ a quarter of the cube's width.
 1. Open the Boat panel and **double click the small chart** in the *Location* card.
 2. The big **Sea Chart** opens as a second window next to the boat panel.
 3. **Left click** the place you want to go to. A flag marks the destination, a dashed line shows the route, and a tag tells you the distance and the estimated time.
-4. The boat **turns slowly** toward it, speeds up, **slows down near the flag and drops anchor** by itself.
+4. The boat steers around exposed reefs and shallow rock. Small yellow dots show turns. Clicking land places the flag in nearby safe water.
+5. The boat slows down near the flag and drops anchor. Click a new destination at any time to replace the route.
 
 ### On the chart
 
 | Item | Meaning |
 |---|---|
 | Arrow with a pulsing ring | Your boat, pointing the way it sails. The chart is centered on the boat and **north is up** |
-| Color of the sea | Dark blue = deep, turquoise = shallower, sand = shallowest |
+| Color of the sea | Dark blue = deep, turquoise = shallower, pale aqua = shallowest, brown = land |
 | Gray dots | Rocks |
 | Red and pink dots | Red and pink coral |
 | Yellow flag and dashed line | Your destination and route |

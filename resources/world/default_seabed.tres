@@ -1,27 +1,47 @@
-[gd_resource type="Resource" script_class="SeabedSettings" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="SeabedSettings" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/seabed_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/world/seabed_prop_kind.gd" id="2_kind"]
 
+[ext_resource type="PackedScene" path="res://assets/models/reef/ledge.glb" id="ledge"]
+[ext_resource type="PackedScene" path="res://assets/models/reef/sea_fan.glb" id="sea_fan"]
+[ext_resource type="PackedScene" path="res://assets/models/reef/lagoon.glb" id="lagoon"]
+[ext_resource type="PackedScene" path="res://assets/models/reef/eelgrass.glb" id="eelgrass"]
+
 [sub_resource type="Resource" id="Kind_rock"]
 script = ExtResource("2_kind")
-display_name = "Rock"
+display_name = "Ledge"
+model = ExtResource("ledge")
+patches_per_peak = 2
+reef_band = Vector2(-1.1, 0.42)
+reef_scale = Vector2(0.45, 0.74)
+slope_alignment = 0.38
+reef_spacing = 0.65
+absorption_scale = 0.40
 shape = 0
 color = Color(0.486, 0.498, 0.549, 1)
 count_per_period = 192
-scale_range = Vector2(0.5, 1.1)
+scale_range = Vector2(0.8, 1.35)
 spacing = 0.9
 height_band = Vector2(-1.95, -1.25)
-sink = 0.3
+sink = 0.14
 is_point_of_interest = true
 
 [sub_resource type="Resource" id="Kind_coral_red"]
 script = ExtResource("2_kind")
-display_name = "Red coral"
+display_name = "Sea Fan"
+model = ExtResource("sea_fan")
+patches_per_peak = 5
+follow_contour = true
+reef_band = Vector2(-0.95, 0.8)
+reef_scale = Vector2(0.52, 0.86)
+slope_alignment = 0.78
+reef_spacing = 0.49
+absorption_scale = 0.22
 shape = 1
 color = Color(1, 0.42, 0.42, 1)
 count_per_period = 208
-scale_range = Vector2(0.6, 1.2)
+scale_range = Vector2(0.84, 1.35)
 spacing = 0.7
 height_band = Vector2(-1.8, -1.2)
 sink = 0.1
@@ -29,11 +49,18 @@ is_point_of_interest = true
 
 [sub_resource type="Resource" id="Kind_coral_pink"]
 script = ExtResource("2_kind")
-display_name = "Pink coral"
+display_name = "Lagoon"
+model = ExtResource("lagoon")
+patches_per_peak = 5
+reef_band = Vector2(-1.14, 1.02)
+reef_scale = Vector2(0.51, 0.91)
+slope_alignment = 0.94
+reef_spacing = 0.43
+absorption_scale = 0.45
 shape = 1
-color = Color(1, 0.62, 0.8, 1)
+color = Color(0.11, 0.91, 0.72, 1)
 count_per_period = 176
-scale_range = Vector2(0.5, 0.9)
+scale_range = Vector2(0.88, 1.26)
 spacing = 0.6
 height_band = Vector2(-1.85, -1.2)
 sink = 0.1
@@ -41,7 +68,14 @@ is_point_of_interest = true
 
 [sub_resource type="Resource" id="Kind_kelp"]
 script = ExtResource("2_kind")
-display_name = "Kelp"
+display_name = "Eelgrass"
+model = ExtResource("eelgrass")
+patches_per_peak = 4
+reef_band = Vector2(-1.08, 0.85)
+reef_scale = Vector2(0.42, 0.76)
+slope_alignment = 0.32
+reef_spacing = 0.33
+absorption_scale = 0.52
 shape = 2
 color = Color(0.25, 0.62, 0.31, 1)
 count_per_period = 440
@@ -53,4 +87,5 @@ sway = 0.07
 
 [resource]
 script = ExtResource("1_settings")
+pinnacles = Array[Vector4]([Vector4(-1.53, -1.06, 1.02, 2.54), Vector4(-0.91, -1.64, 0.74, 0.38), Vector4(1.42, 1.5, 1.05, -0.43), Vector4(4.1, 2.2, 1.62, 1.26), Vector4(5.38, 1.84, 1.16, 0.1), Vector4(-8.15, 8.34, 1.84, 2.67), Vector4(-8.85, 9.76, 1.23, 1.68), Vector4(-5.93, 10.15, 1.08, 0.65), Vector4(10.1, -7.25, 1.22, 1.75), Vector4(12.55, -5.84, 1.32, 2.35), Vector4(13.1, 9.4, 1.94, 0.77), Vector4(-12.5, -8.4, 2.1, 2.59), Vector4(-13.8, -7.3, 1.18, 1.47), Vector4(2.25, -10.5, 1.35, -0.08)])
 props = Array[ExtResource("2_kind")]([SubResource("Kind_rock"), SubResource("Kind_coral_red"), SubResource("Kind_coral_pink"), SubResource("Kind_kelp")])

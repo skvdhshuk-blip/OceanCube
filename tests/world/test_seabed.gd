@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_map()
 	_test_travel()
 	await _test_scene()
+	SettingsManager.flush()
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_settings.cfg"))
 	print("\nRESULT: %d checks, %d failures" % [_checks, _failures])
@@ -61,7 +62,11 @@ func _test_map() -> void:
 	for h: float in map.heights:
 		low = minf(low, h)
 		high = maxf(high, h)
-	_check(low >= settings.height_low - settings.basin_depth - 0.0001 and high <= settings.height_high + 0.0001, "heights stay in the configured band (%.2f .. %.2f)" % [low, high])
+	_check(low >= settings.height_low - settings.basin_depth - 0.0001 and high <= OceanBounds.SURFACE_HEIGHT + OceanBounds.PROP_HEADROOM, "heights stay in the configured band (%.2f .. %.2f)" % [low, high])
+	var peak := settings.pinnacles[0]
+	var rock := Vector2(peak.x, peak.y)
+	_check(map.height_at(rock) > OceanBounds.SURFACE_HEIGHT + OceanBounds.WAVE_MARGIN, "a reef breaks through the waves")
+	_check(not map.is_navigable(rock) and map.is_navigable(Vector2.ZERO), "the hull has clear water at spawn but cannot sail onto the summit")
 	var deep := true
 	var basin_center := Vector2.ONE * settings.period * 0.25
 	for z: int in range(-16, 17):
@@ -94,22 +99,33 @@ func _test_map() -> void:
 	var expected := 0
 	for kind: SeabedPropKind in settings.props:
 		expected += kind.count_per_period
-	_check(map.get_prop_count() >= int(expected * 0.9), "most props found a place (%d of %d)" % [map.get_prop_count(), expected])
-	var min_spacing := INF
-	for kind: SeabedPropKind in settings.props:
-		min_spacing = minf(min_spacing, kind.spacing)
-	var closest := INF
+	_check(map.floor_prop_count >= int(expected * 0.9), "most floor props found a place (%d of %d)" % [map.floor_prop_count, expected])
+	var spaced := true
 	var on_ground := true
 	var in_band := true
+	var aligned := true
+	var raised_kinds := {}
 	for i: int in map.get_prop_count():
 		var kind := settings.props[map.prop_kind[i]]
+		var raised := i >= map.floor_prop_count
+		var band := kind.reef_band if raised else kind.height_band
 		on_ground = on_ground and absf(map.prop_ground[i] - map.height_at(map.prop_position[i])) < 0.0001
-		in_band = in_band and map.prop_ground[i] >= kind.height_band.x - 0.0001 and map.prop_ground[i] <= kind.height_band.y + 0.0001
+		in_band = in_band and map.prop_ground[i] >= band.x - 0.0001 and map.prop_ground[i] <= band.y + 0.0001
+		var axis := map.prop_basis[i].y
+		if raised and map.prop_ground[i] > 0.0:
+			raised_kinds[kind.shape] = true
+		var expected_axis := map.growth_axis(map.prop_position[i], kind.slope_alignment) if raised else Vector3.UP
+		aligned = aligned and axis.is_equal_approx(expected_axis) and axis.is_equal_approx(again.prop_basis[i].y)
 		for j: int in range(i + 1, map.get_prop_count()):
-			closest = minf(closest, map.wrap_delta(map.prop_position[i] - map.prop_position[j]).length())
-	_check(closest >= min_spacing - 0.0001, "no two props are closer than the spacing (%.2f >= %.2f)" % [closest, min_spacing])
-	_check(on_ground, "every prop stands on the seabed height")
-	_check(in_band, "every prop stands inside the height band of its kind")
+			var delta := map.wrap_delta(map.prop_position[i] - map.prop_position[j])
+			var dy := map.prop_ground[i] - map.prop_ground[j] if j >= map.floor_prop_count else 0.0
+			var spacing := maxf(map.prop_spacing[i], map.prop_spacing[j])
+			spaced = spaced and delta.length_squared() + dy * dy >= spacing * spacing - 0.0001
+	_check(spaced, "floor props keep horizontal spacing and reef roots keep 3D spacing")
+	_check(on_ground, "every root touches the sampled terrain")
+	_check(in_band, "all props respect their floor or reef height bands")
+	_check(aligned, "growth follows the slope consistently for the same seed")
+	_check(raised_kinds.has(SeabedPropKind.Shape.CORAL) and raised_kinds.has(SeabedPropKind.Shape.KELP), "coral and grass reach the upper half of the cube (%d reef patches)" % (map.get_prop_count() - map.floor_prop_count))
 
 	var out_index := PackedInt32Array()
 	var out_local := PackedVector2Array()
@@ -230,6 +246,12 @@ func _test_scene() -> void:
 	_check((ocean.get_node("UnderwaterRoot") as Node3D).visible == false, "the old placeholder props are hidden")
 	_check(fish.get_simulation() != null and seabed.get_obstacles().size() > 0, "the fish live in the reef")
 
+	for kind: SeabedPropKind in seabed.settings.props:
+		var mesh := SeabedMeshBuilder.mesh_for_kind(kind)
+		var bounds := mesh.get_aabb()
+		_check(kind.model != null and mesh.get_surface_count() == 1 and (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR) != 0, kind.display_name + " has one vertex-colored surface")
+		_check(absf(bounds.get_center().y) < 0.001 and bounds.size.y > 0.0, kind.display_name + " is centered on its placement pivot")
+
 	# Props never leave the cube, wherever the boat is.
 	var first_obstacles := seabed.get_obstacles().duplicate()
 	var first_height := seabed.get_terrain_height(Vector2(0.4, -0.2))
@@ -299,6 +321,62 @@ func _test_scene() -> void:
 	restored.setup(boat.settings)
 	_check(restored.get_position().distance_to(travel.get_position()) < 0.001, "the boat's position is saved between sessions")
 	restored.free()
+
+	# Drive directly into the nearest summit, including the turn and final stop.
+	var summit := seabed.settings.pinnacles[0]
+	var destination := Vector2(summit.x, summit.y)
+	travel.travel.position = Vector2.ZERO
+	travel.travel.heading = BoatTravel.yaw_of(destination.normalized())
+	travel.travel.speed = 0.0
+	travel.go_to(destination)
+	for tick: int in 600:
+		travel.advance(dt)
+		if not travel.is_sailing():
+			break
+	_check(not travel.is_sailing() and travel.get_position().length() > 0.1 and seabed.map.is_navigable(travel.get_position()) and travel.get_position().distance_to(destination) > BoatModel.HULL_LENGTH * 0.5, "a route onto dry rock stops offshore")
+
+	# A click beyond the island must finish on the far side, including across tile seams.
+	for rate: int in [15, 60, 144]:
+		var origin := Vector2(seabed.map.get_period(), 0.0) if rate == 60 else Vector2.ZERO
+		travel.travel.position = origin
+		travel.travel.heading = BoatTravel.yaw_of(destination.normalized())
+		travel.travel.speed = 0.0
+		var goal := origin + destination * 2.6
+		travel.go_to(goal)
+		var journey := travel.travel
+		_check(journey.route.size() > 1 and journey.get_distance_to_destination() > origin.distance_to(goal), "the chart route detours around rock at %d FPS" % rate)
+		var safe := true
+		for tick: int in 120 * rate:
+			travel.advance(1.0 / rate)
+			safe = safe and seabed.map.is_navigable(journey.position)
+			if not travel.is_sailing():
+				break
+		_check(safe and journey.position.distance_to(goal) <= journey.arrival_radius + 0.01, "boat reaches far side safely at %d FPS (%.3f away)" % [rate, journey.position.distance_to(goal)])
+	travel.travel.position = Vector2.ZERO
+	travel.go_to(Vector2(0, 5))
+	_check(travel.travel.route.size() == 1, "open water stays a direct course")
+	travel.go_to(destination * 2.6)
+	SettingsManager.flush()
+	var resumed := TravelSystem.new()
+	resumed.setup(boat.settings, seabed.map)
+	_check(resumed.travel.route.size() > 1 and resumed.travel.destination.is_equal_approx(destination * 2.6), "a saved detour resumes with the original flag")
+	resumed.free()
+	travel.stop()
+	_check(travel.travel.route.is_empty() and not travel.travel.has_destination, "anchoring cancels all remaining legs")
+
+	# A new click just before impact must not lose the destination to the old momentum.
+	var island := Vector2(-8.15, 8.34)
+	var direction := Vector2.from_angle(TAU / 32.0)
+	travel.travel.position = island - direction * 1.25
+	travel.travel.heading = BoatTravel.yaw_of(direction)
+	travel.travel.speed = boat.settings.max_speed
+	var far_bank := island + direction * 2.8
+	travel.go_to(far_bank)
+	for tick: int in 15 * 140:
+		travel.advance(1.0 / 15.0)
+		if not travel.is_sailing():
+			break
+	_check(not travel.is_sailing() and travel.get_position().distance_to(far_bank) < 0.14, "a moving boat can change course close to a reef")
 
 	main.queue_free()
 	await get_tree().process_frame

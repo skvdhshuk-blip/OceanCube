@@ -18,7 +18,10 @@ var heights := PackedFloat32Array()
 var prop_kind := PackedInt32Array()
 ## World XZ inside [0, period).
 var prop_position := PackedVector2Array()
-var prop_rotation := PackedFloat32Array()
+## Growth axis and yaw are baked once, including for the repeating map seam.
+var prop_basis: Array[Basis] = []
+var prop_spacing := PackedFloat32Array()
+var floor_prop_count: int = 0
 ## Scale factor from [member SeabedPropKind.scale_range].
 var prop_scale := PackedFloat32Array()
 ## Terrain height under the prop (it stands on it).
@@ -27,6 +30,7 @@ var prop_variation := PackedFloat32Array()
 
 ## Edge length of the cells of the prop lookup grid (the exact size is period / cells per side).
 const GRID_CELL := 2.0
+const NAVIGATION_LIMIT := OceanBounds.SURFACE_HEIGHT - OceanBounds.WAVE_MARGIN - BoatModel.HULL_LENGTH * 0.5
 
 # Prop lookup grid over one period: prop indices per cell, so placement and the per-frame
 # visibility query only look at the props that are near.
@@ -40,6 +44,8 @@ func build(new_settings: SeabedSettings) -> void:
 	settings = new_settings
 	size = settings.texture_size
 	_build_heights()
+	for peak: Vector4 in settings.pinnacles:
+		_raise_reef(peak)
 	_place_props()
 
 
@@ -172,10 +178,44 @@ func _build_heights() -> void:
 		heights[i] = reef - settings.basin_depth * smoothstep(0.35, 0.85, basin)
 
 
+## Stamp just the texels around each summit. Wrap at both map seams.
+func _raise_reef(peak: Vector4) -> void:
+	if peak.z <= 0.0:
+		return
+	var pitch := settings.period / size
+	var center := Vector2(peak.x, peak.y) / pitch
+	var extent := ceili(peak.z * 1.3 / pitch)
+	var summit := minf(peak.w, OceanBounds.SURFACE_HEIGHT + OceanBounds.PROP_HEADROOM)
+	for y: int in range(floori(center.y) - extent, ceili(center.y) + extent):
+		for x: int in range(floori(center.x) - extent, ceili(center.x) + extent):
+			var d := (Vector2(x + 0.5, y + 0.5) - center) * pitch / peak.z
+			var angle := d.angle()
+			var r := d.length() * (1.0 + 0.11 * sin(3.0 * angle + peak.x) + 0.08 * cos(5.0 * angle + peak.y))
+			if r >= 1.0:
+				continue
+			var index := _index(x, y)
+			var rise := 1.0 - smoothstep(0.08, 1.0, r)
+			# Alternating ledges break up the silhouette while keeping the slope continuous.
+			rise += sin(rise * TAU * 3.0) * 0.042
+			heights[index] = maxf(heights[index], lerpf(heights[index], summit, rise))
+
+
+## Keep the hull and the fishing rod clear of breaking waves and rock.
+func is_navigable(world: Vector2) -> bool:
+	if height_at(world) >= NAVIGATION_LIMIT:
+		return false
+	for i: int in 12:
+		var offset := Vector2.from_angle(TAU * i / 12.0) * BoatModel.ROD_TIP.x
+		if height_at(world + offset) >= NAVIGATION_LIMIT:
+			return false
+	return true
+
+
 func _place_props() -> void:
 	prop_kind.clear()
 	prop_position.clear()
-	prop_rotation.clear()
+	prop_basis.clear()
+	prop_spacing.clear()
 	prop_scale.clear()
 	prop_ground.clear()
 	prop_variation.clear()
@@ -187,7 +227,7 @@ func _place_props() -> void:
 		_grid.append(PackedInt32Array())
 	_max_spacing = 0.0
 	for kind: SeabedPropKind in settings.props:
-		_max_spacing = maxf(_max_spacing, kind.spacing)
+		_max_spacing = maxf(_max_spacing, maxf(kind.spacing, kind.reef_spacing))
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = settings.world_seed
@@ -203,13 +243,69 @@ func _place_props() -> void:
 				continue
 			if not _has_room(candidate, kind.spacing):
 				continue
-			_grid[_cell_index(candidate)].append(prop_kind.size())
-			prop_kind.append(kind_index)
-			prop_position.append(candidate)
-			prop_rotation.append(rng.randf() * TAU)
-			prop_scale.append(rng.randf_range(kind.scale_range.x, kind.scale_range.y))
-			prop_ground.append(ground)
-			prop_variation.append(rng.randf())
+			_add_prop(kind_index, candidate, ground, Vector3.UP, kind.spacing, kind.scale_range, rng)
+			placed += 1
+
+	floor_prop_count = get_prop_count()
+	for peak: Vector4 in settings.pinnacles:
+		_grow_reef(peak, rng)
+
+
+func _add_prop(index: int, point: Vector2, ground: float, axis: Vector3, spacing: float, sizes: Vector2, rng: RandomNumberGenerator) -> void:
+	_grid[_cell_index(point)].append(prop_kind.size())
+	prop_kind.append(index)
+	prop_position.append(point)
+	var yaw := rng.randf() * TAU
+	if settings.props[index].follow_contour and axis.y < 0.98:
+		yaw = atan2(axis.x, axis.z) + (yaw - PI) * 0.12
+	prop_basis.append(Basis(Quaternion(Vector3.UP, axis)) * Basis(Vector3.UP, yaw))
+	prop_spacing.append(spacing)
+	prop_scale.append(rng.randf_range(sizes.x, sizes.y))
+	prop_ground.append(ground)
+	prop_variation.append(rng.randf())
+
+
+## Sample the same bilinear surface the GPU lifts. A partial tilt lets grasses bend
+## toward the light while encrusting colonies follow the rock face.
+func growth_axis(point: Vector2, alignment: float) -> Vector3:
+	var step := settings.period / size * 0.5
+	var dx := Vector2(step, 0)
+	var dz := Vector2(0, step)
+	var normal := Vector3(height_at(point - dx) - height_at(point + dx), 2.0 * step,
+		height_at(point - dz) - height_at(point + dz)).normalized()
+	return Vector3.UP.slerp(normal, alignment).normalized()
+
+
+func _grow_reef(peak: Vector4, rng: RandomNumberGenerator) -> void:
+	if peak.z <= 0.0:
+		return
+	var center := Vector2(peak.x, peak.y)
+	var first := get_prop_count()
+	for index: int in settings.props.size():
+		var kind := settings.props[index]
+		var placed := 0
+		for attempt: int in kind.patches_per_peak * 24:
+			if placed >= kind.patches_per_peak:
+				break
+			var offset := Vector2.from_angle(rng.randf() * TAU) * peak.z * rng.randf_range(0.12, 1.0)
+			var point := (center + offset).posmod(settings.period)
+			# Alternate new anchors with neighbors of existing ledges or colonies.
+			# Try both sides of a ledge, then let the 3D spacing check reject overlaps.
+			if get_prop_count() > first and attempt % 2 == 0:
+				var parent := rng.randi_range(first, get_prop_count() - 1)
+				var normal := prop_basis[parent].y
+				var tangent := Vector2(normal.z, -normal.x).normalized()
+				var side := 1.0 if rng.randf() > 0.5 else -1.0
+				var distance := maxf(prop_spacing[parent], kind.reef_spacing)
+				var step := tangent.rotated(rng.randf_range(-0.55, 0.55)) * side * distance * rng.randf_range(0.65, 1.08)
+				point = (prop_position[parent] + step).posmod(settings.period)
+			var ground := height_at(point)
+			if ground < kind.reef_band.x or ground > kind.reef_band.y:
+				continue
+			if not _has_room(point, kind.reef_spacing, ground):
+				continue
+			var axis := growth_axis(point, kind.slope_alignment)
+			_add_prop(index, point, ground, axis, kind.reef_spacing, kind.reef_scale, rng)
 			placed += 1
 
 
@@ -217,15 +313,16 @@ func _cell_index(point: Vector2) -> int:
 	return posmod(floori(point.y / _cell), _grid_size) * _grid_size + posmod(floori(point.x / _cell), _grid_size)
 
 
-func _has_room(candidate: Vector2, spacing: float) -> bool:
+func _has_room(candidate: Vector2, spacing: float, ground: float = -INF) -> bool:
 	var reach := mini(ceili(maxf(spacing, _max_spacing) / _cell), (_grid_size - 1) >> 1)
 	var cx := floori(candidate.x / _cell)
 	var cy := floori(candidate.y / _cell)
 	for dy: int in range(-reach, reach + 1):
 		for dx: int in range(-reach, reach + 1):
 			for i: int in _grid[posmod(cy + dy, _grid_size) * _grid_size + posmod(cx + dx, _grid_size)]:
-				var needed := maxf(spacing, settings.props[prop_kind[i]].spacing)
-				if wrap_delta(prop_position[i] - candidate).length() < needed:
+				var needed := maxf(spacing, prop_spacing[i])
+				var dy_world := ground - prop_ground[i] if is_finite(ground) else 0.0
+				if wrap_delta(prop_position[i] - candidate).length_squared() + dy_world * dy_world < needed * needed:
 					return false
 	return true
 

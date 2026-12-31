@@ -16,6 +16,8 @@ const SURFACE_SHADER := preload("res://shaders/water/water_surface.gdshader")
 const WALL_SHADER := preload("res://shaders/water/water_wall.gdshader")
 const SHELL_SHADER := preload("res://shaders/water/water_shell.gdshader")
 const UNDERWATER_SHADER := preload("res://shaders/underwater/underwater_object.gdshader")
+const SKY_PARAMETERS := ["sky_color", "sky_zenith_color", "reflection_detail", "ripple_strength"]
+const SNELL_PARAMETERS := ["water_ior", "snell_eye_depth"]
 const DEFAULT_CONFIGURATION := "res://resources/ocean/default_ocean.tres"
 
 ## Shader debug views cycled with F4 (see ocean_globals.gdshaderinc for meanings).
@@ -93,6 +95,8 @@ func get_daylight() -> DaylightModel.State:
 ## A uniform of the near water surface (tuning panel); falls back to the shader's default.
 func get_surface_parameter(parameter: String) -> Variant:
 	var material := _surface.material_override as ShaderMaterial
+	if parameter in SNELL_PARAMETERS:
+		material = _shell_surface.material_override as ShaderMaterial
 	var value: Variant = material.get_shader_parameter(parameter)
 	if value == null:
 		value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), parameter)
@@ -120,7 +124,10 @@ func set_surface_parameter(parameter: String, value: Variant) -> void:
 		for material: ShaderMaterial in _ocean_materials:
 			material.set_shader_parameter(parameter, value)
 		return
-	(_surface.material_override as ShaderMaterial).set_shader_parameter(parameter, value)
+	if parameter in SKY_PARAMETERS or parameter in SNELL_PARAMETERS:
+		(_shell_surface.material_override as ShaderMaterial).set_shader_parameter(parameter, value)
+	if parameter not in SNELL_PARAMETERS:
+		(_surface.material_override as ShaderMaterial).set_shader_parameter(parameter, value)
 
 
 ## Shader debug view (02_WATER_RENDERING.md 2.24). 0 = normal rendering.
@@ -198,13 +205,14 @@ func rebuild() -> void:
 	_shell_walls.material_override.set_shader_parameter("is_surface", false)
 
 	var surface_material: ShaderMaterial = _surface.material_override
-	surface_material.set_shader_parameter("sky_color", configuration.sky_color)
+	for parameter: String in SKY_PARAMETERS + SNELL_PARAMETERS:
+		set_surface_parameter(parameter, configuration.get(parameter))
 	surface_material.set_shader_parameter("rim_color", configuration.waterline_color)
 	for parameter: String in [
-		"sky_zenith_color", "ripple_strength", "foam_color", "foam_amount",
+		"foam_color", "foam_amount",
 		"painted_churn", "painted_fft_foam", "night_opacity", "sea_color", "sea_opacity",
 		"foam_detail_map", "foam_detail", "foam_detail_scale",
-		"base_reflection", "reflection_detail", "minimum_opacity", "maximum_opacity",
+		"base_reflection", "minimum_opacity", "maximum_opacity",
 		"slope_opacity", "sun_roughness", "scatter_strength", "glint_strength",
 	]:
 		surface_material.set_shader_parameter(parameter, configuration.get(parameter))

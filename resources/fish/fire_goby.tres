@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/fish/fish_species.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/fish/fire_goby.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fire goby"
+model = ExtResource("2")
+count = 2
+behavior = 2
+rarity = 1
+weight_kg = 0.32
+body_length = 0.21
+height_ratio = 0.184
+width_ratio = 0.122
+primary_color = Color(0.91, 0.255, 0.141, 1)
+cruise_speed = 0.36
+max_speed = 0.58
+depth_min = -1.35
+depth_max = 0.0
+tail_frequency = 9.32
+tail_amplitude = 0.102

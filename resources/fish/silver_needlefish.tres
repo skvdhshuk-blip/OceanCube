@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/fish/fish_species.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/fish/silver_needlefish.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Silver needlefish"
+model = ExtResource("2")
+count = 3
+behavior = 0
+rarity = 1
+weight_kg = 0.46
+body_length = 0.39
+height_ratio = 0.112
+width_ratio = 0.094
+primary_color = Color(0.086, 0.682, 0.655, 1)
+cruise_speed = 0.52
+max_speed = 0.83
+depth_min = -0.15
+depth_max = 1.33
+tail_frequency = 11.24
+tail_amplitude = 0.106

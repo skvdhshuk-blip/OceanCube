@@ -13,6 +13,9 @@ extends Resource
 @export var height_high: float = -1.2
 ## Maximum drop below the reef in ocean units. Zero restores continuous shallow terrain.
 @export_range(0.0, 3.0, 0.05) var basin_depth: float = 1.25
+## Reef summits in world XZ, footprint radius and summit Y (ocean units).
+## Heights above the reference water level emerge as small islands.
+@export var pinnacles: Array[Vector4] = []
 ## Terrain feature size in ocean units (the wavelength of the biggest hills).
 @export_range(1.0, 16.0, 0.5) var feature_size: float = 5.0
 @export_range(1, 5, 1) var octaves: int = 3

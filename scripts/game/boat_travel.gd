@@ -20,6 +20,9 @@ var heading: float = 0.0
 var speed: float = 0.0
 var destination := Vector2.ZERO
 var has_destination: bool = false
+## Remaining world-space legs, including the final flag.
+var route := PackedVector2Array()
+var leg: int = 0
 
 var max_speed: float = 0.1
 var acceleration: float = 0.03
@@ -50,13 +53,22 @@ func get_forward() -> Vector2:
 
 
 func set_destination(point: Vector2) -> void:
-	destination = point
-	has_destination = true
+	set_route(PackedVector2Array([point]))
+
+
+func set_route(points: PackedVector2Array) -> void:
+	route = points
+	leg = 0
+	has_destination = not points.is_empty()
+	if has_destination:
+		destination = points[-1]
 
 
 ## Drops the destination: the boat brakes and stays where it ends up.
 func clear_destination() -> void:
 	has_destination = false
+	route.clear()
+	leg = 0
 
 
 func is_moving() -> bool:
@@ -73,9 +85,14 @@ func get_scroll_velocity() -> Vector2:
 	return -get_forward() * speed
 
 
-## Straight-line distance to the destination (0 when there is none).
+## Remaining sailing distance to the destination (0 when there is none).
 func get_distance_to_destination() -> float:
-	return position.distance_to(destination) if has_destination else 0.0
+	if not has_destination:
+		return 0.0
+	var remaining := position.distance_to(route[leg])
+	for i: int in range(leg + 1, route.size()):
+		remaining += route[i - 1].distance_to(route[i])
+	return remaining
 
 
 ## Rough time to sail [param distance] from rest to a stop at the top speed (for the chart's estimate).
@@ -89,10 +106,12 @@ func step(delta: float) -> bool:
 	var arrived := false
 	var desired_speed := 0.0
 	if has_destination:
-		var to_target := destination - position
+		while leg < route.size() - 1 and position.distance_to(route[leg]) <= arrival_radius:
+			leg += 1
+		var to_target := route[leg] - position
 		var distance := to_target.length()
 		if distance <= arrival_radius:
-			has_destination = false
+			clear_destination()
 			arrived = true
 		else:
 			var error := wrapf(yaw_of(to_target) - heading, -PI, PI)
@@ -101,6 +120,14 @@ func step(delta: float) -> bool:
 			# Slow down so that the boat just stops at the arrival radius, and not at all while the bow points away.
 			var braking_limit := sqrt(2.0 * brake_deceleration * (distance - arrival_radius))
 			var alignment := clampf(cos(error), 0.0, 1.0)
+			# Carry speed through gentle bends and brake for tight turns.
+			if leg + 1 < route.size():
+				var outgoing := (route[leg + 1] - route[leg]).normalized()
+				var bend := acos(clampf(to_target.normalized().dot(outgoing), -1.0, 1.0))
+				var corner_speed := minf(max_speed, turn_rate * arrival_radius / maxf(tan(minf(bend, PI - 0.001) * 0.5), 0.01))
+				braking_limit = sqrt(braking_limit * braking_limit + corner_speed * corner_speed)
+			if route.size() > 1 and absf(error) > deg_to_rad(20.0):
+				alignment = 0.0
 			desired_speed = maxf(minf(max_speed, braking_limit), CREEP_SPEED) * alignment * alignment
 	if desired_speed > speed:
 		speed = minf(desired_speed, speed + acceleration * delta)

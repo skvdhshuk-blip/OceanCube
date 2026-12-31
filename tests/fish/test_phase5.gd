@@ -10,6 +10,12 @@ const SPECIES_PATHS := [
 	"res://resources/fish/tropical.tres",
 	"res://resources/fish/reef.tres",
 	"res://resources/fish/striped.tres",
+	"res://resources/fish/blue_tang.tres",
+	"res://resources/fish/moorish_idol.tres",
+	"res://resources/fish/fire_goby.tres",
+	"res://resources/fish/royal_gramma.tres",
+	"res://resources/fish/spotted_puffer.tres",
+	"res://resources/fish/silver_needlefish.tres",
 ]
 
 var _checks: int = 0
@@ -63,8 +69,8 @@ func _test_species() -> void:
 		total += sp.count
 		_check(sp.max_speed > sp.cruise_speed and sp.depth_max > sp.depth_min, "%s: sane speeds and depth band" % sp.display_name)
 		_check(sp.depth_max <= FishSimulation.BOUNDS_MAX.y and sp.depth_min >= FishSimulation.BOUNDS_MIN.y, "%s: depth band inside the fish bounds" % sp.display_name)
-	_check(behaviors.size() == 3, "three species use three different behaviors (school, roam, explore)")
-	_check(distinct_colors.size() == 3, "three species have different colors")
+	_check(behaviors.size() == 3, "nine species use three different behaviors (school, roam, explore)")
+	_check(distinct_colors.size() == list.size(), "all species have different colors")
 	_check(total >= 20 and total <= 40, "a lively but cheap population (%d fish)" % total)
 
 
@@ -132,7 +138,7 @@ func _test_scene() -> void:
 	fish.set_process(false)
 	(ocean.get_node("Boat") as Boat).set_process(false)
 
-	_check(fish.get_fish_count() == 23, "the scene spawns 23 fish (%d)" % fish.get_fish_count())
+	_check(fish.get_fish_count() == 34, "the scene spawns 34 fish (%d)" % fish.get_fish_count())
 	_check(fish.get_child_count() == fish.species.size() + fish.visitors.size(), "one MultiMesh per school and visitor species")
 	var multimesh := (fish.get_child(0) as MultiMeshInstance3D).multimesh
 	_check(multimesh.instance_count == 16 and multimesh.use_custom_data, "the school's MultiMesh holds 16 instances with custom data")
@@ -252,7 +258,7 @@ func _test_scene() -> void:
 		explorers_rested = explorers_rested and rests_started[i] >= 1
 	frame_times.sort()
 	var p99_usec := frame_times[int(frame_times.size() * 0.99)]
-	print("  info  120 s, 23 fish: %.0f us per frame on average, 99th percentile %d us, worst %d us (OS noise included), %d hard corrections" % [average_usec, p99_usec, worst_step_usec, simulation.hard_corrections])
+	print("  info  120 s, 34 fish: %.0f us per frame on average, 99th percentile %d us, worst %d us (OS noise included), %d hard corrections" % [average_usec, p99_usec, worst_step_usec, simulation.hard_corrections])
 	print("  info  school spread %.2f, closest pair %.3f, fastest turn %.1f rad/s, slowest fish travelled %.1f units" % [school_spread, min_pair_distance, worst_turn, slowest_traveller])
 
 	_check(finite, "no NaN or infinity in any fish position")

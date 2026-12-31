@@ -46,6 +46,10 @@ extends Resource
 @export var waterline_color := Color("e0ffff")
 ## Color of the reflected sky overhead (sky_color is its horizon).
 @export var sky_zenith_color := Color("5585b5")
+## Water-to-air index ratio. 1.333 gives a critical angle of about 48.6 degrees.
+@export_range(1.01, 1.6, 0.001) var water_ior: float = 1.333
+## Apparent distance below the waves in ocean units for the upward view.
+@export_range(0.5, 3.0, 0.01) var snell_eye_depth: float = 1.32
 ## Reflectance at normal incidence. Air to water is about 2%.
 @export_range(0.0, 1.0, 0.005) var base_reflection: float = 0.02
 ## Fraction of wave slope used for reflection and sunlight, independent of geometry.

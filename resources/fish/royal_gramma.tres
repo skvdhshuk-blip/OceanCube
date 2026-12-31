@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/fish/fish_species.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/fish/royal_gramma.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Royal gramma"
+model = ExtResource("2")
+count = 2
+behavior = 1
+rarity = 2
+weight_kg = 0.52
+body_length = 0.25
+height_ratio = 0.3
+width_ratio = 0.166
+primary_color = Color(0.643, 0.216, 0.945, 1)
+cruise_speed = 0.33
+max_speed = 0.53
+depth_min = -0.85
+depth_max = 1.0
+tail_frequency = 8.96
+tail_amplitude = 0.095

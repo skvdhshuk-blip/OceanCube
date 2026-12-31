@@ -50,7 +50,7 @@ func _ready() -> void:
 	_window_drag.setup(_window_controller)
 	# The reef replaces the placeholder props; the old node stays in the scene for the tests and shader checks.
 	_props.visible = false
-	_travel.setup(_boat.settings if _boat.settings != null else load("res://resources/boat/default_boat.tres") as BoatSettings)
+	_travel.setup(_boat.settings if _boat.settings != null else load("res://resources/boat/default_boat.tres") as BoatSettings, _seabed.map)
 	# Before the seabed / fish create their materials is not required: OceanRoot re-applies the state to late ones.
 	_daylight.setup(_ocean_root, _key_light, _world_environment.environment)
 	_daylight.set_enabled(SettingsManager.get_value("daylight", "enabled", _daylight.is_enabled()))

@@ -11,6 +11,12 @@ const SPECIES_PATHS := [
 	"res://resources/fish/tropical.tres",
 	"res://resources/fish/reef.tres",
 	"res://resources/fish/striped.tres",
+	"res://resources/fish/blue_tang.tres",
+	"res://resources/fish/moorish_idol.tres",
+	"res://resources/fish/fire_goby.tres",
+	"res://resources/fish/royal_gramma.tres",
+	"res://resources/fish/spotted_puffer.tres",
+	"res://resources/fish/silver_needlefish.tres",
 ]
 const TEST_SETTINGS := "user://test_settings.cfg"
 
@@ -69,7 +75,7 @@ func _test_catching() -> void:
 	print("\n[catching and respawning fish]")
 	var sim := _make_fish(11)
 	var total := sim.count
-	_check(total == 23 and sim.get_alive_count() == total, "all %d fish start alive" % total)
+	_check(total == 34 and sim.get_alive_count() == total, "all %d fish start alive" % total)
 
 	var frozen := sim.positions[0]
 	_check(sim.catch_fish(0, 5.0), "catching a living fish succeeds")

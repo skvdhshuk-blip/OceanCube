@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/fish/fish_species.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/fish/blue_tang.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Blue tang"
+model = ExtResource("2")
+count = 2
+behavior = 1
+rarity = 1
+weight_kg = 0.62
+body_length = 0.32
+height_ratio = 0.46
+width_ratio = 0.156
+primary_color = Color(0.071, 0.388, 0.961, 1)
+cruise_speed = 0.38
+max_speed = 0.61
+depth_min = -0.85
+depth_max = 1.0
+tail_frequency = 9.56
+tail_amplitude = 0.097
